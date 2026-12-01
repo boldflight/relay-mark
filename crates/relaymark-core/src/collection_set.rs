@@ -261,13 +261,43 @@ fn rank_key(card: &Value) -> &[Value] {
     card.get("inbox").and_then(|i| field(i, "key")).and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
+fn recent_at<'c>(card: &'c Value, account: &Value, activity: Option<&str>) -> Option<&'c Value> {
+    let opened = field(card, "recent_opened_at").filter(|value| !value.is_null());
+    let created = if account.is_string()
+        && card.get("created_by") == Some(account)
+        && card.get("workspace_member") == Some(&Value::Bool(true))
+    {
+        field(card, "inserted_at").filter(|value| !value.is_null())
+    } else {
+        None
+    };
+
+    match activity {
+        Some("opened") => opened,
+        Some("created") => created,
+        _ => match (opened, created) {
+            (Some(opened), Some(created)) if newest_first(Some(created), Some(opened)).is_lt() => Some(created),
+            _ => opened.or(created),
+        },
+    }
+}
+
+fn finished_work(card: &Value) -> bool {
+    matches!(card.get("task").and_then(|task| str_field(task, "status")), Some("done" | "cancelled"))
+        || card.get("event").and_then(|event| str_field(event, "my_response")) == Some("declined")
+}
+
 /// The members of a list and their source order.
-fn card_list<'c>(list: &str, cards: &'c Map<String, Value>) -> Result<Vec<&'c Value>> {
+fn card_list<'c>(list: &str, cards: &'c Map<String, Value>, params: &Value, account: &Value) -> Result<Vec<&'c Value>> {
     let held = |card: &&Value| truthy(card.get("row")) && !trashed(card);
+    let recent_time = |card: &'c Value| recent_at(card, account, str_field(params, "recent_activity"));
+    let recent_sidebar = params.get("recent_sidebar") == Some(&Value::Bool(true));
     let mut rows: Vec<&Value> = match list {
         "inbox" => cards.values().filter(|c| held(c) && c.get("workspace_member") == Some(&Value::Bool(true)) && truthy(c.get("inbox"))).collect(),
         "pinned" => cards.values().filter(|c| held(c) && truthy(c.get("pin"))).collect(),
-        "recent" => cards.values().filter(|c| held(c) && truthy(c.get("recent_opened_at"))).collect(),
+        "recent" => cards.values().filter(|c| {
+            held(c) && !finished_work(c) && recent_time(c).is_some() && (!recent_sidebar || !truthy(c.get("daily_paper")))
+        }).collect(),
         "shared" => cards.values().filter(|c| held(c) && c.get("shared") == Some(&Value::Bool(true))).collect(),
         "trash" => cards.values().filter(|c| truthy(c.get("row")) && trashed(c)).collect(),
         other => bail!("Unknown collection set list {other}"),
@@ -282,8 +312,8 @@ fn card_list<'c>(list: &str, cards: &'c Map<String, Value>) -> Result<Vec<&'c Va
                 .then_with(|| cmp_value(pb.and_then(|p| p.get("id")), pa.and_then(|p| p.get("id"))))
                 .then_with(|| by_id(a, b))
         }),
-        // `PaperActivities.authorized_recent_query/2`: newest open first, then id descending.
-        "recent" => rows.sort_by(|a, b| newest_first(field(a, "recent_opened_at"), field(b, "recent_opened_at")).then_with(|| by_id(b, a))),
+        // `PaperActivities.authorized_recent_query/2`: newest matching activity first, then id descending.
+        "recent" => rows.sort_by(|a, b| newest_first(recent_time(a), recent_time(b)).then_with(|| by_id(b, a))),
         // The server's `shared` source: entity id order.
         "shared" => rows.sort_by(|a, b| by_id(a, b)),
         // The server's `trash` source: newest deletion first, then id.
@@ -398,7 +428,7 @@ pub fn evaluate(input: &Value) -> Result<Value> {
         sort_set(&mut ordered, sort, dir, false);
         ordered
     } else {
-        let mut ordered: Vec<&Value> = card_list(list, &cards)?.into_iter().filter(|c| filter.keeps(c)).collect();
+        let mut ordered: Vec<&Value> = card_list(list, &cards, &params, &account)?.into_iter().filter(|c| filter.keeps(c)).collect();
         sort_set(&mut ordered, sort, dir, list == "inbox");
         ordered
     };

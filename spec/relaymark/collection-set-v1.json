@@ -1099,7 +1099,7 @@
    "name": "recent: newest open first",
    "list": "recent",
    "account": "00000000-0000-4000-8000-00000000000a",
-   "params": {},
+   "params": {"recent_activity": "opened"},
    "page": 1,
    "page_size": 24,
    "shell_entity_types": "complete",
@@ -4873,6 +4873,212 @@
     "entity_group_keys": {
      "x2": "date:2026-11-05"
     }
+   }
+  },
+  {
+   "name": "recent all uses the latest matching activity",
+   "list": "recent",
+   "account": "00000000-0000-4000-8000-00000000000a",
+   "params": {},
+   "records": [
+    {
+     "projection": "entity.card",
+     "key": "created",
+     "payload": {
+      "entity_id": "created",
+      "row": {
+       "name": "created"
+      },
+      "workspace_member": true,
+     "created_by": "00000000-0000-4000-8000-00000000000a",
+     "inserted_at": "2026-10-04T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "opened",
+     "payload": {
+      "entity_id": "opened",
+      "row": {
+       "name": "opened"
+      },
+      "recent_opened_at": "2026-10-02T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "both",
+     "payload": {
+      "entity_id": "both",
+      "row": {
+       "name": "both"
+      },
+      "recent_opened_at": "2026-10-05T00:00:00Z",
+      "workspace_member": true,
+     "created_by": "00000000-0000-4000-8000-00000000000a",
+     "inserted_at": "2026-10-01T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "updated",
+     "payload": {
+      "entity_id": "updated",
+      "row": {
+       "name": "updated"
+      },
+      "inserted_at": "2026-10-06T00:00:00Z",
+      "updated_at": "2026-10-06T00:00:00Z"
+     }
+    }
+   ],
+   "expect": {
+    "ids": [
+     "both",
+     "created",
+     "opened"
+    ],
+    "total": 3,
+    "page": 1,
+    "page_count": 1
+   }
+  },
+  {
+   "name": "recent opened uses the latest matching activity",
+   "list": "recent",
+   "account": "00000000-0000-4000-8000-00000000000a",
+   "params": {
+    "recent_activity": "opened"
+   },
+   "records": [
+    {
+     "projection": "entity.card",
+     "key": "created",
+     "payload": {
+      "entity_id": "created",
+      "row": {
+       "name": "created"
+      },
+      "workspace_member": true,
+     "created_by": "00000000-0000-4000-8000-00000000000a",
+     "inserted_at": "2026-10-04T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "opened",
+     "payload": {
+      "entity_id": "opened",
+      "row": {
+       "name": "opened"
+      },
+      "recent_opened_at": "2026-10-02T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "both",
+     "payload": {
+      "entity_id": "both",
+      "row": {
+       "name": "both"
+      },
+      "recent_opened_at": "2026-10-05T00:00:00Z",
+      "workspace_member": true,
+     "created_by": "00000000-0000-4000-8000-00000000000a",
+     "inserted_at": "2026-10-01T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "updated",
+     "payload": {
+      "entity_id": "updated",
+      "row": {
+       "name": "updated"
+      },
+      "inserted_at": "2026-10-06T00:00:00Z",
+      "updated_at": "2026-10-06T00:00:00Z"
+     }
+    }
+   ],
+   "expect": {
+    "ids": [
+     "both",
+     "opened"
+    ],
+    "total": 2,
+    "page": 1,
+    "page_count": 1
+   }
+  },
+  {
+   "name": "recent created uses the latest matching activity",
+   "list": "recent",
+   "account": "00000000-0000-4000-8000-00000000000a",
+   "params": {
+    "recent_activity": "created"
+   },
+   "records": [
+    {
+     "projection": "entity.card",
+     "key": "created",
+     "payload": {
+      "entity_id": "created",
+      "row": {
+       "name": "created"
+      },
+      "workspace_member": true,
+     "created_by": "00000000-0000-4000-8000-00000000000a",
+     "inserted_at": "2026-10-04T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "opened",
+     "payload": {
+      "entity_id": "opened",
+      "row": {
+       "name": "opened"
+      },
+      "recent_opened_at": "2026-10-02T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "both",
+     "payload": {
+      "entity_id": "both",
+      "row": {
+       "name": "both"
+      },
+      "recent_opened_at": "2026-10-05T00:00:00Z",
+      "workspace_member": true,
+     "created_by": "00000000-0000-4000-8000-00000000000a",
+     "inserted_at": "2026-10-01T00:00:00Z"
+     }
+    },
+    {
+     "projection": "entity.card",
+     "key": "updated",
+     "payload": {
+      "entity_id": "updated",
+      "row": {
+       "name": "updated"
+      },
+      "inserted_at": "2026-10-06T00:00:00Z",
+      "updated_at": "2026-10-06T00:00:00Z"
+     }
+    }
+   ],
+   "expect": {
+    "ids": [
+     "created",
+     "both"
+    ],
+    "total": 2,
+    "page": 1,
+    "page_count": 1
    }
   }
  ]

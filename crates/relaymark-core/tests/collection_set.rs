@@ -10,8 +10,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// The authority's SHA-256. Re-vendoring changes this and the case count together.
-const PINNED_SHA256: &str = "028392b40b04232c9edf7c305f5ad4a6bf5e715ee76f6c2df3f9d9929134d6d3";
-const PINNED_CASES: usize = 51;
+const PINNED_SHA256: &str = "25e4e2fbfd222d4cc4c3d74f207809c8a881be8ae210a8a14d3ba6d573e3dfda";
+const PINNED_CASES: usize = 54;
 
 fn bytes() -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/relaymark/collection-set-v1.json");
