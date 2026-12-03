@@ -261,16 +261,9 @@ fn rank_key(card: &Value) -> &[Value] {
     card.get("inbox").and_then(|i| field(i, "key")).and_then(Value::as_array).map_or(&[], Vec::as_slice)
 }
 
-fn recent_at<'c>(card: &'c Value, account: &Value, activity: Option<&str>) -> Option<&'c Value> {
+fn recent_at<'c>(card: &'c Value, activity: Option<&str>) -> Option<&'c Value> {
     let opened = field(card, "recent_opened_at").filter(|value| !value.is_null());
-    let created = if account.is_string()
-        && card.get("created_by") == Some(account)
-        && card.get("workspace_member") == Some(&Value::Bool(true))
-    {
-        field(card, "inserted_at").filter(|value| !value.is_null())
-    } else {
-        None
-    };
+    let created = field(card, "recent_created_at").filter(|value| !value.is_null());
 
     match activity {
         Some("opened") => opened,
@@ -288,9 +281,9 @@ fn finished_work(card: &Value) -> bool {
 }
 
 /// The members of a list and their source order.
-fn card_list<'c>(list: &str, cards: &'c Map<String, Value>, params: &Value, account: &Value) -> Result<Vec<&'c Value>> {
+fn card_list<'c>(list: &str, cards: &'c Map<String, Value>, params: &Value) -> Result<Vec<&'c Value>> {
     let held = |card: &&Value| truthy(card.get("row")) && !trashed(card);
-    let recent_time = |card: &'c Value| recent_at(card, account, str_field(params, "recent_activity"));
+    let recent_time = |card: &'c Value| recent_at(card, str_field(params, "recent_activity"));
     let recent_sidebar = params.get("recent_sidebar") == Some(&Value::Bool(true));
     let mut rows: Vec<&Value> = match list {
         "inbox" => cards.values().filter(|c| held(c) && c.get("workspace_member") == Some(&Value::Bool(true)) && truthy(c.get("inbox"))).collect(),
@@ -428,8 +421,14 @@ pub fn evaluate(input: &Value) -> Result<Value> {
         sort_set(&mut ordered, sort, dir, false);
         ordered
     } else {
-        let mut ordered: Vec<&Value> = card_list(list, &cards, &params, &account)?.into_iter().filter(|c| filter.keeps(c)).collect();
-        sort_set(&mut ordered, sort, dir, list == "inbox");
+        let mut ordered: Vec<&Value> = card_list(list, &cards, &params)?.into_iter().filter(|c| filter.keeps(c)).collect();
+        // Recent already has the matching activity order. Generic date sorting
+        // would put an old opening first just because its import was newer.
+        match (list, sort) {
+            ("recent", "newest") => {}
+            ("recent", "oldest") => ordered.reverse(),
+            _ => sort_set(&mut ordered, sort, dir, list == "inbox"),
+        }
         ordered
     };
 

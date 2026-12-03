@@ -7,7 +7,7 @@ import Testing
 /// vendored as spec/relaymark/collection-set-v1.json) through the Swift engine
 /// binding, so Apple lists the same members in the same order as the web.
 struct RelayMarkCollectionSetTests {
-    static let pinnedSHA256 = "028392b40b04232c9edf7c305f5ad4a6bf5e715ee76f6c2df3f9d9929134d6d3"
+    static let pinnedSHA256 = "5bd41d6e548a83d512010f8dd128dbec466f3d2438100e0dc7dd056f40d481d4"
 
     @Test func everySharedCaseListsAsTheContractSays() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -18,7 +18,7 @@ struct RelayMarkCollectionSetTests {
         let fixture = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let sharedRecords = try #require(fixture["records"] as? [[String: Any]])
         let cases = try #require(fixture["cases"] as? [[String: Any]])
-        #expect(cases.count == 51)
+        #expect(cases.count == 54)
         for item in cases {
             let name = item["name"] as? String ?? "?"
             let list = try #require(RelayMarkCollectionSet.List(rawValue: item["list"] as? String ?? ""), "\(name)")

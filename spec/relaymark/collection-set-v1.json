@@ -4878,6 +4878,7 @@
   {
    "name": "recent all uses the latest matching activity",
    "list": "recent",
+   "shell_entity_types": "complete",
    "account": "00000000-0000-4000-8000-00000000000a",
    "params": {},
    "records": [
@@ -4890,8 +4891,9 @@
        "name": "created"
       },
       "workspace_member": true,
-     "created_by": "00000000-0000-4000-8000-00000000000a",
-     "inserted_at": "2026-10-04T00:00:00Z"
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": "2026-10-04T00:00:00Z",
+      "inserted_at": "2026-10-04T00:00:00Z"
      }
     },
     {
@@ -4902,6 +4904,10 @@
       "row": {
        "name": "opened"
       },
+      "workspace_member": true,
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "inserted_at": "2026-10-07T00:00:00Z",
+      "recent_created_at": null,
       "recent_opened_at": "2026-10-02T00:00:00Z"
      }
     },
@@ -4915,8 +4921,9 @@
       },
       "recent_opened_at": "2026-10-05T00:00:00Z",
       "workspace_member": true,
-     "created_by": "00000000-0000-4000-8000-00000000000a",
-     "inserted_at": "2026-10-01T00:00:00Z"
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": "2026-10-01T00:00:00Z",
+      "inserted_at": "2026-10-01T00:00:00Z"
      }
     },
     {
@@ -4927,6 +4934,9 @@
       "row": {
        "name": "updated"
       },
+      "workspace_member": true,
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": null,
       "inserted_at": "2026-10-06T00:00:00Z",
       "updated_at": "2026-10-06T00:00:00Z"
      }
@@ -4946,9 +4956,11 @@
   {
    "name": "recent opened uses the latest matching activity",
    "list": "recent",
+   "shell_entity_types": "complete",
    "account": "00000000-0000-4000-8000-00000000000a",
    "params": {
-    "recent_activity": "opened"
+    "recent_activity": "opened",
+    "sort": "newest"
    },
    "records": [
     {
@@ -4960,8 +4972,9 @@
        "name": "created"
       },
       "workspace_member": true,
-     "created_by": "00000000-0000-4000-8000-00000000000a",
-     "inserted_at": "2026-10-04T00:00:00Z"
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": "2026-10-04T00:00:00Z",
+      "inserted_at": "2026-10-04T00:00:00Z"
      }
     },
     {
@@ -4972,6 +4985,10 @@
       "row": {
        "name": "opened"
       },
+      "workspace_member": true,
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "inserted_at": "2026-10-07T00:00:00Z",
+      "recent_created_at": null,
       "recent_opened_at": "2026-10-02T00:00:00Z"
      }
     },
@@ -4985,8 +5002,9 @@
       },
       "recent_opened_at": "2026-10-05T00:00:00Z",
       "workspace_member": true,
-     "created_by": "00000000-0000-4000-8000-00000000000a",
-     "inserted_at": "2026-10-01T00:00:00Z"
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": "2026-10-01T00:00:00Z",
+      "inserted_at": "2026-10-01T00:00:00Z"
      }
     },
     {
@@ -4997,6 +5015,9 @@
       "row": {
        "name": "updated"
       },
+      "workspace_member": true,
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": null,
       "inserted_at": "2026-10-06T00:00:00Z",
       "updated_at": "2026-10-06T00:00:00Z"
      }
@@ -5015,6 +5036,7 @@
   {
    "name": "recent created uses the latest matching activity",
    "list": "recent",
+   "shell_entity_types": "complete",
    "account": "00000000-0000-4000-8000-00000000000a",
    "params": {
     "recent_activity": "created"
@@ -5029,8 +5051,9 @@
        "name": "created"
       },
       "workspace_member": true,
-     "created_by": "00000000-0000-4000-8000-00000000000a",
-     "inserted_at": "2026-10-04T00:00:00Z"
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": "2026-10-04T00:00:00Z",
+      "inserted_at": "2026-10-04T00:00:00Z"
      }
     },
     {
@@ -5041,6 +5064,10 @@
       "row": {
        "name": "opened"
       },
+      "workspace_member": true,
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "inserted_at": "2026-10-07T00:00:00Z",
+      "recent_created_at": null,
       "recent_opened_at": "2026-10-02T00:00:00Z"
      }
     },
@@ -5054,8 +5081,9 @@
       },
       "recent_opened_at": "2026-10-05T00:00:00Z",
       "workspace_member": true,
-     "created_by": "00000000-0000-4000-8000-00000000000a",
-     "inserted_at": "2026-10-01T00:00:00Z"
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": "2026-10-01T00:00:00Z",
+      "inserted_at": "2026-10-01T00:00:00Z"
      }
     },
     {
@@ -5066,6 +5094,9 @@
       "row": {
        "name": "updated"
       },
+      "workspace_member": true,
+      "created_by": "00000000-0000-4000-8000-00000000000a",
+      "recent_created_at": null,
       "inserted_at": "2026-10-06T00:00:00Z",
       "updated_at": "2026-10-06T00:00:00Z"
      }

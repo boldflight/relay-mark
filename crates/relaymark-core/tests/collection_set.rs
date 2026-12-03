@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// The authority's SHA-256. Re-vendoring changes this and the case count together.
-const PINNED_SHA256: &str = "25e4e2fbfd222d4cc4c3d74f207809c8a881be8ae210a8a14d3ba6d573e3dfda";
+const PINNED_SHA256: &str = "5bd41d6e548a83d512010f8dd128dbec466f3d2438100e0dc7dd056f40d481d4";
 const PINNED_CASES: usize = 54;
 
 fn bytes() -> Vec<u8> {
