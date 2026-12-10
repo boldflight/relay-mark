@@ -174,6 +174,13 @@ impl<'p> Filter<'p> {
     }
 
     fn keeps(&self, card: &Value) -> bool {
+        // An add-on marker changes display only. The card and its membership
+        // remain in the input, and Trash retains its usual behavior.
+        if self.kind != "trash"
+            && card.get("hidden").and_then(|hidden| str_field(hidden, "add_on")).is_some_and(|slug| !slug.is_empty())
+        {
+            return false;
+        }
         // `EntitySetQuery.matches_content_source?/3`: others includes an unknown creator.
         let mine = card.get("created_by") == Some(self.account);
         match self.source {

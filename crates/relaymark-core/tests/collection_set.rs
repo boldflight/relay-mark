@@ -72,3 +72,32 @@ fn an_unknown_list_is_refused() {
     let input = json!({"records": fixture["records"], "list": "bogus"});
     assert!(rm::edit::collection_set(&input).is_err());
 }
+
+#[test]
+fn an_add_on_item_is_filtered_before_paging_and_stays_in_trash() {
+    // Proposed marker from relay-elixir e63ac0f4333b1244e0253f4698144cefe1472b57.
+    let fixture: Value = serde_json::from_str(include_str!("../../../spec/relaymark/add-on-retained-card-title-v1.json")).expect("add-on fixture");
+    let prayer = &fixture["hidden"]["card"]["entity_id"];
+    let input = |prayer_card: &Value, list: &str| json!({
+        "records": [
+            {"projection": "entity.card", "key": "C", "payload": {"entity_id": "C", "entity_type": "collection", "collection_kind": "collection", "collection_members_total": 2}},
+            {"projection": "entity.card", "key": prayer, "payload": prayer_card},
+            {"projection": "entity.card", "key": "N", "payload": {"entity_id": "N", "entity_type": "note", "name": "Other", "row": {"name": "Other"}}},
+            {"projection": "collection.member", "key": "a", "payload": {"collection_id": "C", "entity_id": prayer, "order_key": "a0"}},
+            {"projection": "collection.member", "key": "b", "payload": {"collection_id": "C", "entity_id": "N", "order_key": "a1"}}
+        ],
+        "list": list, "entity_id": "C", "page": 1, "page_size": 1, "shell_entity_types": "complete"
+    });
+    let live = rm::edit::collection_set(&input(&fixture["live"]["card"], "collection")).unwrap();
+    let hidden = rm::edit::collection_set(&input(&fixture["hidden"]["card"], "collection")).unwrap();
+    assert_eq!(live["ids"], json!([prayer]));
+    assert_eq!(live["total"], json!(2));
+    assert_eq!(hidden["status"], json!("complete"));
+    assert_eq!(hidden["ids"], json!(["N"]));
+    assert_eq!(hidden["total"], json!(1));
+
+    let mut trashed = fixture["hidden"]["card"].clone();
+    trashed["card"]["trashed?"] = json!(true);
+    let trash = rm::edit::collection_set(&input(&trashed, "trash")).unwrap();
+    assert_eq!(trash["ids"], json!([prayer]));
+}
