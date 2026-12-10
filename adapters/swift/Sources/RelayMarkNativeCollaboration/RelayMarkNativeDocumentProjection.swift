@@ -78,17 +78,21 @@ public enum RelayMarkNativeDocumentProjection {
             let id = try blockID(attrs, allowed: ["relaymarkId", "src", "alt", "title", "width", "height"], ids: &ids)
             let media = try RelayMarkMediaContract.validate(name: name, attributes: attrs, children: [])
             try require(children.isEmpty, "image children")
-            return ["id": id, "type": "image",
-                    "props": ["src": media.source, "alt": media.alt.map { $0 as Any } ?? NSNull(),
-                              "title": media.title.map { $0 as Any } ?? NSNull()],
+            var props: [String: Any] = ["src": media.source, "alt": media.alt.map { $0 as Any } ?? NSNull(),
+                                        "title": media.title.map { $0 as Any } ?? NSNull()]
+            props["width"] = media.width
+            props["height"] = media.height
+            return ["id": id, "type": "image", "props": props,
                     "content": [[String: Any]]()]
         case "videoEmbed":
-            let id = try blockID(attrs, allowed: ["relaymarkId", "videoId", "playbackId", "title",
+            let id = try blockID(attrs, allowed: ["relaymarkId", "videoId", "width", "playbackId", "title",
                                                    "source", "thumbnailUrl", "status", "youtubeId",
                                                    "uploadPercent"], ids: &ids)
             try require(children.isEmpty, "video children")
             let media = try RelayMarkMediaContract.validate(name: name, attributes: attrs, children: [])
-            return ["id": id, "type": "relay.video_embed", "props": ["videoId": media.source],
+            var props: [String: Any] = ["videoId": media.source]
+            props["width"] = media.width
+            return ["id": id, "type": "relay.video_embed", "props": props,
                     "content": [[String: Any]]()]
         case "relayEntityReference":
             let id = try blockID(attrs, allowed: ["relaymarkId", "entityRef", "entityId", "entityType",

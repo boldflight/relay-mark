@@ -9,6 +9,10 @@
       "type": "string",
       "required": true,
       "description": "Canonical lowercase video UUID; identifies media but grants no access."
+    },
+    "width": {
+      "type": "integer",
+      "description": "Positive logical pixel width. Omit for the full column."
     }
   },
   "children": { "mode": "none" },

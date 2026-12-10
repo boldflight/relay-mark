@@ -58,7 +58,7 @@ node('questionOption','div[data-question-option]',['data-question-option','data-
 node('relayReference','span[data-relay-reference]',['data-relay-reference','data-source'],e=>({entityId:attr(e,'data-relay-reference'),source:attr(e,'data-source'),label:e.textContent}),{display:attrs=>attrs.label});
 node('relayEntityReference','div[data-relay-reference]',['data-relay-reference','data-projection','data-source'],e=>({entityRef:attr(e,'data-relay-reference'),projection:attr(e,'data-projection'),source:attr(e,'data-source'),label:e.textContent}),{display:attrs=>attrs.label});
 node('relayTag','span[data-relay-tag]',['data-relay-tag','data-source'],e=>({id:attr(e,'data-relay-tag'),source:attr(e,'data-source'),name:e.textContent}),{display:attrs=>attrs.name});
-node('videoEmbed','div[data-relay-video]',['data-relay-video'],e=>({videoId:attr(e,'data-relay-video')}),{display:()=>''});
+node('videoEmbed','div[data-relay-video]',['data-relay-video','data-width'],e=>({videoId:attr(e,'data-relay-video'),width:number(e,'data-width')}),{display:()=>''});
 node('agentSuggestion','aside[data-relay-suggestion]',['data-relay-suggestion','data-kind'],e=>({review:attr(e,'data-relay-suggestion'),kind:attr(e,'data-kind'),content:e.textContent}),{display:attrs=>attrs.content});
 node('relayDataView','div[data-relay-data-view]',['data-relay-data-view'],e=>({source:attr(e,'data-relay-data-view')}),{display:attrs=>attrs.title||attrs.source});
 node('relayButton','button[data-relay-kind]',['type','disabled','data-relay-kind','data-relay-target'],e=>({kind:attr(e,'data-relay-kind'),target:attr(e,'data-relay-target'),label:e.textContent}),{display:attrs=>attrs.label});

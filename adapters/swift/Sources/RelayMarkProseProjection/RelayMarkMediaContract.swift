@@ -30,13 +30,13 @@ public enum RelayMarkMediaContract {
                 alt: try optionalImageText(attributes["alt"]),
                 title: try optionalImageText(attributes["title"]),width:try dimension(attributes["width"]),height:try dimension(attributes["height"]))
         case .videoEmbed:
-            guard Set(attributes.keys).isSubset(of: ["relaymarkId", "videoId"]),
+            guard Set(attributes.keys).isSubset(of: ["relaymarkId", "videoId", "width"]),
                   let source = attributes["videoId"] as? String,
                   source.range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
                                options: .regularExpression) != nil else {
                 throw Failure.unsupported
             }
-            return Validated(kind: kind, id: id, source: source, alt: nil, title: nil,width:nil,height:nil)
+            return Validated(kind: kind, id: id, source: source, alt: nil, title: nil, width: try dimension(attributes["width"]), height: nil)
         }
     }
 

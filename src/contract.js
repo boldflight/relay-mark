@@ -3,5 +3,5 @@ export const canonicalContract = Object.freeze({
   "contract_version": 1,
   "schema": "relaymark-prosemirror",
   "source_contract": "relaymark_ast",
-  "schema_hash": "c9a271a8ea25e29ff939109b10b77d808a351adee3fa99b54531ae279246c4df"
+  "schema_hash": "4652ff90a900d09198dcee8594052dd820b7d2f3a69f531c4296fd453711ff80"
 });

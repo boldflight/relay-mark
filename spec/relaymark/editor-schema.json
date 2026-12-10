@@ -280,6 +280,9 @@
         },
         "videoId": {
           "default": null
+        },
+        "width": {
+          "default": null
         }
       },
       "markSet": []

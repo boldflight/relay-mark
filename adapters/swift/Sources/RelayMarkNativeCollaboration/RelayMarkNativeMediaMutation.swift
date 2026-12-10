@@ -88,10 +88,11 @@ public enum RelayMarkNativeMediaMutation {
             if let title = block.title { attributes["title"] = title }
             if let width = block.width { attributes["width"] = width };if let height = block.height { attributes["height"] = height }
         case .videoEmbed:
-            guard block.alt == nil, block.title == nil, block.width == nil, block.height == nil else {
+            guard block.alt == nil, block.title == nil, block.height == nil else {
                 throw RelayMarkNativeDocument.Failure.unsupportedProseEdit
             }
             attributes["videoId"] = block.source
+            attributes["width"] = block.width
         }
         return attributes
     }

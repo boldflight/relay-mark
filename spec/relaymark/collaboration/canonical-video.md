@@ -1,7 +1,10 @@
 # Canonical authored video
 
-The canonical `videoEmbed` XML/PM node has `relaymarkId` and `videoId` only;
-portable AST is `relay.video_embed` with `props.videoId`. Playback provider,
+The canonical `videoEmbed` XML/PM node has `relaymarkId`, `videoId` and optional authored `width`.
+The portable AST carries `props.videoId` and, when set, `props.width` on
+`relay.video_embed`. Width is a positive safe integer in logical pixels,
+constrained by the available column. Omission restores the full column.
+The player preserves its aspect ratio. Playback provider,
 processing status, progress, playback/YouTube IDs, title and thumbnail resolve
 through the host's authorized media domain and view-only presentation storage.
 They are not live document attributes. The shared emitter/validator and maintained

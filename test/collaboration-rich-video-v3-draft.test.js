@@ -60,3 +60,16 @@ test('v3 video rejects hydrated or malformed source state', () => {
   assert.deepEqual(validateDocument(hiddenAST).map(diagnostic => diagnostic.code),
     ['relaymark.video_embed.children']);
 });
+
+test('a thumbnail keeps its authored video width across a paper round trip', () => {
+  const document = structuredClone(currentDocument)
+  document.content[1].attrs.width = 342
+  const expected = structuredClone(fixture.expected_ast)
+  expected.blocks[1].props.width = 342
+  assert.deepEqual(proseMirrorToRelayMark(document), expected)
+  assert.deepEqual(relayMarkToProseMirror(expected), document)
+  for (const width of [0, -1, 1.5, true, "342"]) {
+    document.content[1].attrs.width = width
+    assert.throws(() => proseMirrorToRelayMark(document))
+  }
+})

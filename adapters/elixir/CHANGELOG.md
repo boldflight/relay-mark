@@ -1,5 +1,10 @@
 # RelayMark Elixir adapter release notes
 
+## 0.7.11
+
+- Preserve authored video width through collaborative editing and HTML.
+  The editor schema hash changes. Existing video blocks default to full width.
+
 ## 0.7.10
 
 - Update the packaged collaboration dependencies and Rustler to current releases.

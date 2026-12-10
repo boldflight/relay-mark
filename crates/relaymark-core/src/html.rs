@@ -146,7 +146,7 @@ fn render(node: &Value, path: &[usize], headings: &HashMap<String, String>) -> R
             &[("data-relay-reference", a("entityRef")), ("data-projection", a("projection")), ("data-source", a("source")), hydration],
             &label("label"),
         ),
-        "videoEmbed" => tag("div", &[("data-relay-video", a("videoId")), hydration], ""),
+        "videoEmbed" => tag("div", &[("data-relay-video", a("videoId")), ("data-width", a("width")), hydration], ""),
         "agentSuggestion" => tag("aside", &[("data-relay-suggestion", a("review")), ("data-kind", a("kind"))], &label("content")),
         "relayDataView" => {
             let title = if json::truthy(attrs.get("title")) { a("title") } else { a("source") };

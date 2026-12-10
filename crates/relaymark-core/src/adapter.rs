@@ -292,12 +292,17 @@ fn map_block(node: &Value, seen: &mut Seen, callout_depth: usize) -> Result<Valu
         }
         Some("image") => map_image(node, seen),
         Some("videoEmbed") => {
-            let id = check_node(node, "videoEmbed", seen, &["videoId"])?;
+            let id = check_node(node, "videoEmbed", seen, &["videoId", "width"])?;
             if node.get("content").is_some() && !children(node, "videoEmbed", 0)?.is_empty() {
                 bail!("Video cannot have children");
             }
             check_video_id(attr(node, "videoId"))?;
-            Ok(block_value(id, "relay.video_embed", Some(map_from(vec![("videoId", attr(node, "videoId").clone())])), Vec::new()))
+            let mut props = map_from(vec![("videoId", attr(node, "videoId").clone())]);
+            check_dimensions(attr_opt(node, "width"), None)?;
+            if !attr(node, "width").is_null() {
+                props.insert("width".into(), attr(node, "width").clone());
+            }
+            Ok(block_value(id, "relay.video_embed", Some(props), Vec::new()))
         }
         Some("relayEntityReference") => map_entity_reference(node, seen),
         Some(name @ ("relayButton" | "relayAnchor" | "relayConnection")) => {
@@ -1036,7 +1041,8 @@ fn unmap_block(block: &Value, seen: &mut Seen, callout_depth: usize) -> Result<V
             let id = check_block(block, "relay.video_embed", seen, true)?;
             let props = block.get("props").unwrap_or(&Value::Null);
             assert_object(props, "relay.video_embed.props")?;
-            only_keys(props, &["videoId"], "relay.video_embed.props")?;
+            only_keys(props, &["videoId", "width"], "relay.video_embed.props")?;
+            check_dimensions(props.get("width"), None)?;
             if block.get("content").is_some() && !children(block, "relay.video_embed", 0)?.is_empty() {
                 bail!("Video cannot have children");
             }
@@ -1044,6 +1050,7 @@ fn unmap_block(block: &Value, seen: &mut Seen, callout_depth: usize) -> Result<V
             check_video_id(video)?;
             let mut attrs = id_attrs(&id);
             attrs.insert("videoId".into(), video.clone());
+            if let Some(width) = props.get("width") { attrs.insert("width".into(), width.clone()); }
             Ok(pm_node("videoEmbed", attrs, None))
         }
         Some("relay.entity_reference") => {

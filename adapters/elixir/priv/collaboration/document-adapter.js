@@ -508,25 +508,27 @@ function checkVideoId(value) {
 }
 
 function mapVideo(node, seen) {
-  checkNode(node, "videoEmbed", seen, ["videoId"]);
+  checkNode(node, "videoEmbed", seen, ["videoId", "width"]);
   if (node.content !== undefined && children(node, "videoEmbed").length !== 0) {
     throw new TypeError("Video cannot have children");
   }
   checkVideoId(node.attrs.videoId);
+  checkDimensions(node.attrs);
   return { id: node.attrs.relaymarkId, type: "relay.video_embed",
-    props: { videoId: node.attrs.videoId }, content: [] };
+    props: { videoId: node.attrs.videoId, ...(node.attrs.width == null ? {} : {width: node.attrs.width}) }, content: [] };
 }
 
 function unmapVideo(block, seen) {
   checkBlock(block, "relay.video_embed", seen, true);
   assertObject(block.props, "relay.video_embed.props");
-  onlyKeys(block.props, ["videoId"], "relay.video_embed.props");
+  onlyKeys(block.props, ["videoId", "width"], "relay.video_embed.props");
+  checkDimensions(block.props);
   if (block.content !== undefined && children(block, "relay.video_embed").length !== 0) {
     throw new TypeError("Video cannot have children");
   }
   checkVideoId(block.props.videoId);
   return { type: "videoEmbed", attrs: { relaymarkId: block.id,
-    videoId: block.props.videoId } };
+    ...block.props } };
 }
 
 function mapTable(node, seen) {

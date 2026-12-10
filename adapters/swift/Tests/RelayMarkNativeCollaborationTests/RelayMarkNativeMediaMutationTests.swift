@@ -121,7 +121,7 @@ final class RelayMarkNativeMediaMutationTests: XCTestCase {
         try native.applyUpdate(seed); try peer.applyUpdate(seed)
         let media = try XCTUnwrap(native.richProseProjection().mediaAtoms.first)
         let original = try native.encodeUpdate()
-        for patch in [["width": 640], ["source": "mux"], ["status": "ready"], ["videoId": "invalid"]] as [[String: Any]] {
+        for patch in [["width": 0], ["source": "mux"], ["status": "ready"], ["videoId": "invalid"]] as [[String: Any]] {
             let before = Dictionary(uniqueKeysWithValues: patch.keys.map { ($0, $0 == "videoId" ? media.source as Any : NSNull()) })
             XCTAssertThrowsError(try RelayMarkNativeWidgetMutation.updateAttributes(document: native,
                 path: media.path, expectedID: media.id,
@@ -132,10 +132,11 @@ final class RelayMarkNativeMediaMutationTests: XCTestCase {
         let nextID = "11111111-1111-4111-8111-111111111111"
         let change = try RelayMarkNativeWidgetMutation.updateAttributes(document: native,
             path: media.path, expectedID: media.id,
-            expected: JSONSerialization.data(withJSONObject: ["videoId": media.source]),
-            changes: JSONSerialization.data(withJSONObject: ["videoId": nextID]), expectedMediaSource: media.source)
+            expected: JSONSerialization.data(withJSONObject: ["videoId": media.source, "width": NSNull()] as [String: Any]),
+            changes: JSONSerialization.data(withJSONObject: ["videoId": nextID, "width": 342] as [String: Any]), expectedMediaSource: media.source)
         try peer.applyUpdate(change.update)
         XCTAssertEqual(try peer.authoredDocument(), try native.authoredDocument())
+        XCTAssertEqual(try peer.richProseProjection().mediaAtoms.first?.width, 342)
         XCTAssertEqual(try native.richProseProjection().mediaAtoms.first?.source, nextID)
         XCTAssertEqual(try native.richProseProjection().mediaAtoms.first?.id, media.id)
     }

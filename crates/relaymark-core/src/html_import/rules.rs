@@ -410,8 +410,8 @@ fn build_defs() -> Vec<Def> {
         "videoEmbed",
         "div",
         selector("div", &[("data-relay-video", None)], &[]),
-        &["data-relay-video"],
-        Box::new(|dom, id| Ok(map(vec![("videoId", text_attr(dom, id, "data-relay-video"))]))),
+        &["data-relay-video", "data-width"],
+        Box::new(|dom, id| Ok(map(vec![("videoId", text_attr(dom, id, "data-relay-video")), ("width", html_integer(dom, id, "data-width", Value::Null)?)]))),
     )
     .display = Some(display_field(""));
     b.node(
