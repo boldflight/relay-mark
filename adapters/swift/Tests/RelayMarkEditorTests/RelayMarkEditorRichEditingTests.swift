@@ -1417,6 +1417,50 @@ struct RelayMarkEditorRichSessionTests {
         #expect(try document.snapshot() == original)
     }
 
+    @Test(arguments: ["inline-atoms-v3-draft", "entity-reference-v3-draft"])
+    func unavailableReferencesChangeTheChipWithoutEditingThePaper(fixture: String) throws {
+        #if os(macOS)
+        _ = NSApplication.shared
+        #endif
+        let document = RelayMarkNativeDocument()
+        try document.applyUpdate(try update(fixture))
+        let before = try document.encodeUpdate()
+        let editor = try RelayMarkEditorSession(document: document, persist: { _ in })
+        let inline = editor.nativeInlineAtoms
+        let blocks = editor.nativeEntityReferenceAtoms
+        let inlineReference = inline.first { $0.kind == .relayReference }
+        let target = try #require(inlineReference?.id ?? blocks.first?.entityID)
+        let range = try #require(inlineReference?.range ?? blocks.first?.range)
+
+        func render(_ hidden: Set<String>) -> NSAttributedString {
+            NativeProseCodec.attributed(editor.text, inlineAtoms: inline, entityReferenceAtoms: blocks,
+                                        unavailableEntityReferences: hidden)
+        }
+        func label(_ text: NSAttributedString, at range: NSRange) -> String? {
+            (text.attribute(.attachment, at: range.location, effectiveRange: nil) as? any RelayTextAttachmentLabel)?.label
+        }
+        let visible = render([])
+        let tag = inline.first(where: { $0.kind == .relayTag })
+        let hidden = render(Set([target, tag?.id].compactMap { $0 }))
+        #expect(range.length == 1)
+        #expect(label(visible, at: range)?.contains("Ada Lovelace") == true)
+        #expect(label(hidden, at: range) == "Unavailable reference")
+        #expect(label(render([]), at: range) == label(visible, at: range))
+        if let tag { #expect(label(hidden, at: tag.range) == label(visible, at: tag.range)) }
+        #expect(NativeProseCodec.value(hidden) == editor.text)
+
+        let coordinator = RelayMarkEditorView.TextCoordinator(session: editor)
+        let nativeView = coordinator.makeTextView(accessibilityLabel: "Paper")
+        #expect(label(nativeView.paperStorage, at: range) == label(visible, at: range))
+        coordinator.services.unavailableEntityReferences = [target]
+        coordinator.update(nativeView)
+        #expect(label(nativeView.paperStorage, at: range) == "Unavailable reference")
+        coordinator.services.unavailableEntityReferences = []
+        coordinator.update(nativeView)
+        #expect(label(nativeView.paperStorage, at: range) == label(visible, at: range))
+        #expect(try document.encodeUpdate() == before)
+    }
+
     @Test("Existing reference and tag atoms display as one unit; adjacent typing and undo preserve peer XML")
     func inlineAtomAdjacentEditingAndPeerReplay() throws {
         #if os(macOS)

@@ -216,6 +216,17 @@
         }
       }
     },
+    "Unavailable reference" : {
+      "comment" : "Visible and VoiceOver text of an unavailable entity reference chip.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照できません"
+          }
+        }
+      }
+    },
     "Suggestion (%@): %@" : {
       "comment" : "Agent suggestion chip; the placeholders are the suggestion kind and its text.",
       "localizations" : {

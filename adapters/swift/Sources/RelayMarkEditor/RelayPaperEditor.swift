@@ -13,6 +13,7 @@ import UIKit
 final class RelayPaperViewState {
     /// The session text revision, media revision and editability last shown.
     var renderedRevision: (text: Int, media: Int, editable: Bool)?
+    var renderedUnavailableEntityReferences: Set<String> = []
     /// The session task-state revision whose checkbox markers are drawn.
     var renderedTaskStateRevision = 0
     /// The session linked-task revision whose chips are drawn.
@@ -266,6 +267,7 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
     var linkService: (any RelayMarkLinkService)?
     var session: Session
     var mediaImages: RelayMarkImageStore?
+    var unavailableEntityReferences: Set<String> = []
     var updating = false
     var composition: Session.Composition?
     /// A keystroke inside one text leaf, applied without reading the whole paper.
@@ -504,6 +506,10 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
             view.paper.renderedLinkedTaskRevision = session.linkedTaskRevision
             view.paperNeedsDisplay()
         }
+        if view.paper.renderedUnavailableEntityReferences != unavailableEntityReferences {
+            view.paper.renderedUnavailableEntityReferences = unavailableEntityReferences
+            view.paper.renderedRevision = nil
+        }
         let revision = (text: session.textRevision, media: mediaRevision, editable: session.isEditable)
         if let rendered = view.paper.renderedRevision, rendered == revision {
             if view.paper.renderedTaskStateRevision == taskState {
@@ -528,7 +534,8 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
             inlineAtoms: session.nativeInlineAtoms, blockAtoms: session.nativeBlockAtoms,
             authoredWidgets: session.nativeAuthoredWidgets, entityReferenceAtoms: session.nativeEntityReferenceAtoms,
             mediaAtoms: session.nativeMediaAtoms, suggestionAtoms: session.nativeSuggestionAtoms,
-            mediaImages: mediaImages, listContext: view.paper.nativeLists) { [unowned view] in self.table(in: view, identity: $0, start: $1, cells: $2) }
+            mediaImages: mediaImages, unavailableEntityReferences: unavailableEntityReferences,
+            listContext: view.paper.nativeLists) { [unowned view] in self.table(in: view, identity: $0, start: $1, cells: $2) }
         view.paper.tables = RelayTableSpans(spans: rendered.spans)
         let shown = Set(rendered.spans.map(\.table.identity))
         view.paper.tableAttachments = view.paper.tableAttachments.filter { shown.contains($0.key) }
@@ -644,7 +651,8 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
                 tableCells: nodes.tableCells, callouts: nodes.callouts, questions: nodes.questions, taskItems: nodes.taskItems,
                 inlineAtoms: nodes.inlineAtoms, blockAtoms: nodes.blockAtoms, authoredWidgets: nodes.authoredWidgets,
                 entityReferenceAtoms: nodes.entityReferenceAtoms, mediaAtoms: nodes.mediaAtoms,
-                suggestionAtoms: nodes.suggestionAtoms, mediaImages: mediaImages, startingAt: new.location,
+                suggestionAtoms: nodes.suggestionAtoms, mediaImages: mediaImages,
+                unavailableEntityReferences: unavailableEntityReferences, startingAt: new.location,
                 listContext: view.paper.nativeLists) { [unowned view] in
                     self.table(in: view, identity: $0, start: $1, cells: $2)
                 }
@@ -693,6 +701,7 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
             inlineAtoms: nodes.inlineAtoms, blockAtoms: nodes.blockAtoms,
             authoredWidgets: nodes.authoredWidgets, entityReferenceAtoms: nodes.entityReferenceAtoms,
             mediaAtoms: nodes.mediaAtoms, suggestionAtoms: nodes.suggestionAtoms, mediaImages: mediaImages,
+            unavailableEntityReferences: unavailableEntityReferences,
             startingAt: new.location, listContext: view.paper.nativeLists)
         let groups = NativeProseCodec.tableModels(nodes.tableCells, in: piece, base: new.location)
         guard groups.count == 1, let group = groups.first, group.identity == table.identity else { return false }

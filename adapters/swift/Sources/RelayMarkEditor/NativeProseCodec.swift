@@ -152,6 +152,7 @@ enum NativeProseCodec {
                            mediaAtoms: [RelayMarkCollaborativeProse.MediaAtom] = [],
                            suggestionAtoms: [RelayMarkCollaborativeProse.SuggestionAtom] = [],
                            mediaImages: RelayMarkImageStore? = nil,
+                           unavailableEntityReferences: Set<String> = [],
                            startingAt base: Int = 0, inParagraphAt paragraphStart: Int? = nil,
                            listContext: ListContext? = nil) -> NSAttributedString {
         // Metadata is in paper offsets; `value` starts at `base`.
@@ -315,8 +316,10 @@ enum NativeProseCodec {
             // path stay on the projection, outside TextKit's attributed storage.
             let font = result.attribute(.font, at: local(atom.range).location, effectiveRange: nil) as? PlatformFont
                 ?? PlatformFont.systemFont(ofSize: 13)
-            result.addAttribute(.attachment, value: InlineAtomAttachment.attachment(
-                label: atom.label, kind: atom.kind, font: font), range: local(atom.range))
+            let attachment = atom.kind == .relayReference && unavailableEntityReferences.contains(atom.id)
+                ? InlineAtomAttachment.unavailableReference(font: font)
+                : InlineAtomAttachment.attachment(label: atom.label, kind: atom.kind, font: font)
+            result.addAttribute(.attachment, value: attachment, range: local(atom.range))
         }
         for atom in blockAtoms where atom.range.length == 1 && local(atom.range).location >= 0 &&
             NSMaxRange(local(atom.range)) <= result.length &&
@@ -343,8 +346,10 @@ enum NativeProseCodec {
             let font = result.attribute(.font, at: local(atom.range).location, effectiveRange: nil) as? PlatformFont
                 ?? PlatformFont.systemFont(ofSize: 13)
             let title = String(localized: "Reference: \(atom.label)", bundle: .module, comment: "Text and VoiceOver label of a block reference chip; the placeholder is the referenced item's title.")
-            result.addAttribute(.attachment, value: InlineAtomAttachment.attachment(
-                title: title, description: title, font: font), range: local(atom.range))
+            let attachment = unavailableEntityReferences.contains(atom.entityID)
+                ? InlineAtomAttachment.unavailableReference(font: font)
+                : InlineAtomAttachment.attachment(title: title, description: title, font: font)
+            result.addAttribute(.attachment, value: attachment, range: local(atom.range))
         }
         for atom in mediaAtoms where atom.range.length == 1 && local(atom.range).location >= 0 &&
             NSMaxRange(local(atom.range)) <= result.length &&
@@ -381,14 +386,16 @@ enum NativeProseCodec {
                          entityReferenceAtoms: [RelayMarkCollaborativeProse.EntityReferenceAtom] = [],
                          mediaAtoms: [RelayMarkCollaborativeProse.MediaAtom] = [],
                          suggestionAtoms: [RelayMarkCollaborativeProse.SuggestionAtom] = [],
-                         mediaImages: RelayMarkImageStore? = nil, startingAt base: Int = 0,
+                         mediaImages: RelayMarkImageStore? = nil,
+                         unavailableEntityReferences: Set<String> = [], startingAt base: Int = 0,
                          listContext: ListContext? = nil,
                          tables: (Int, Int, [RelayTableCellModel]) -> RelayTableAttachment) -> (text: NSAttributedString, spans: [RelayTableSpan]) {
         let full = attributed(value, emptyBlocks: emptyBlocks, tableCells: tableCells, callouts: callouts,
             questions: questions, taskItems: taskItems,
             inlineAtoms: inlineAtoms, blockAtoms: blockAtoms, authoredWidgets: authoredWidgets,
             entityReferenceAtoms: entityReferenceAtoms, mediaAtoms: mediaAtoms, suggestionAtoms: suggestionAtoms,
-            mediaImages: mediaImages, startingAt: base, listContext: listContext)
+            mediaImages: mediaImages, unavailableEntityReferences: unavailableEntityReferences,
+            startingAt: base, listContext: listContext)
         guard !tableCells.isEmpty else { return (full, []) }
         let groups = tableModels(tableCells, in: full, base: base)
         guard !groups.isEmpty else { return (full, []) }
@@ -623,6 +630,12 @@ private enum InlineAtomAttachment {
         let title = kind == .relayTag ? label : "@\(label)"
         return attachment(title: title,
             description: kind == .relayTag ? String(localized: "Tag \(label)", bundle: .module, comment: "VoiceOver label of a tag chip; the placeholder is the tag.") : String(localized: "Reference \(label)", bundle: .module, comment: "VoiceOver label of an inline reference chip; the placeholder is the referenced item's title."), font: font)
+    }
+
+    static func unavailableReference(font: PlatformFont) -> NSTextAttachment {
+        let title = String(localized: "Unavailable reference", bundle: .module,
+            comment: "Visible and VoiceOver text of an unavailable entity reference chip.")
+        return attachment(title: title, description: title, font: font)
     }
 
     static func attachment(title: String, description: String, font: PlatformFont) -> NSTextAttachment {

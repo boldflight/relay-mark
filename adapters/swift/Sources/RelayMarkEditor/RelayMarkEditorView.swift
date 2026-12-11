@@ -101,6 +101,7 @@ public struct RelayMarkEditorView: NSViewRepresentable {
         var services = RelayMarkEditorServices() {
             didSet {
                 mediaImages = services.imageStore
+                editor.unavailableEntityReferences = services.unavailableEntityReferences
                 editor.linkService = services.links
                 onActivatePaperButton = services.paperControls.map { controls in { controls.activatePaperButton(id: $0) } }
                 handlesLink = services.links.map { links in { links.handlesLink($0) } }
@@ -981,6 +982,7 @@ public struct RelayMarkEditorView: UIViewRepresentable {
         var services = RelayMarkEditorServices() {
             didSet {
                 mediaImages = services.imageStore
+                editor.unavailableEntityReferences = services.unavailableEntityReferences
                 editor.linkService = services.links
                 onActivatePaperButton = services.paperControls.map { controls in { controls.activatePaperButton(id: $0) } }
                 handlesLink = services.links.map { links in { links.handlesLink($0) } }

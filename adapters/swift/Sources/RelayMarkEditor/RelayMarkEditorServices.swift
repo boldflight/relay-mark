@@ -67,6 +67,8 @@ public struct RelayMarkImageFile: Sendable, Equatable {
     public var paperControls: (any RelayMarkPaperControlService)?
     /// Images for media blocks, loaded by the host.
     public var imageStore: RelayMarkImageStore?
+    /// The host's current display-only availability for referenced entities.
+    public var unavailableEntityReferences: Set<String> = []
     /// A pasted or dropped input the editor refused, with the reason to show.
     public var inputRefused: ((String) -> Void)?
     /// The color of a collaborator's caret, from the color their client
