@@ -704,7 +704,7 @@
     },
     {
       "name": "relayLayout",
-      "content": "(paragraph | heading | relayEntityReference | relayPropertySheet | relayDataView | relayAction)+",
+      "content": "(paragraph | heading | blockquote | bulletList | orderedList | horizontalRule | image | table | callout | videoEmbed | relayEntityReference | relayPropertySheet | relayDataView | relayAction | relayButton | relayAnchor | relayConnection | relayLayout)+",
       "group": "block",
       "defining": true,
       "attrs": {
@@ -718,6 +718,12 @@
           "default": null
         },
         "label": {
+          "default": null
+        },
+        "style": {
+          "default": null
+        },
+        "anchor": {
           "default": null
         }
       },

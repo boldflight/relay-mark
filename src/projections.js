@@ -78,7 +78,9 @@ export function projectManifest(document, diagnostics = []) {
           block_id: block.id,
           mode: block.props.mode || "one_column",
           columns: block.props.columns,
-          label: block.props.label
+          label: block.props.label,
+          style: block.props.style,
+          anchor: block.props.anchor
         })
       );
     }

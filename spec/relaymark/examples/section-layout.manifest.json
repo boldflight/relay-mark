@@ -1,0 +1,59 @@
+{
+  "type": "relaymark.manifest",
+  "actions": [],
+  "mentions": [],
+  "references": [],
+  "forms": [],
+  "sources": [],
+  "claims": [],
+  "comparisons": [],
+  "layouts": [
+    {
+      "block_id": "b1",
+      "mode": "one_column",
+      "label": "Welcome",
+      "style": "hero",
+      "anchor": "top"
+    },
+    {
+      "block_id": "b4",
+      "mode": "adaptive_columns",
+      "columns": 2,
+      "style": "cards",
+      "anchor": "features"
+    },
+    {
+      "block_id": "b5",
+      "mode": "one_column",
+      "style": "card"
+    },
+    {
+      "block_id": "b8",
+      "mode": "one_column",
+      "style": "card"
+    }
+  ],
+  "capabilities": [
+    {
+      "block_id": "b1",
+      "id": "layout.adaptive_columns",
+      "fallback": "children"
+    },
+    {
+      "block_id": "b4",
+      "id": "layout.adaptive_columns",
+      "fallback": "children"
+    },
+    {
+      "block_id": "b5",
+      "id": "layout.adaptive_columns",
+      "fallback": "children"
+    },
+    {
+      "block_id": "b8",
+      "id": "layout.adaptive_columns",
+      "fallback": "children"
+    }
+  ],
+  "diagnostics": []
+}

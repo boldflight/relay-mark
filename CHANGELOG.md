@@ -1,5 +1,9 @@
 # RelayMark Git and Swift release notes
 
+## Elixir adapter 0.7.12
+
+- `relay.layout` is a section: it gains an optional `style` (plain, hero, story, cards, card, comparison, pricing, cta, editorial) and an optional `anchor` (1 to 64 lowercase letters, digits or hyphens), and may hold quotes, lists, rules, images, tables, callouts, videos, buttons and nested layouts besides its earlier children. Both are presentation only, appear in the manifest's `layouts`, and a renderer that does not know a style shows the children in source order. Breaking: the editor schema hash changes (new `section-layout` conformance fixture; the admitted descriptor moves with it), so every client updates together and the Swift engine artifact is rebuilt for the release.
+
 ## Next Swift release (after 0.7.10)
 
 - Hosts can insert a pre-resolved ordinary link through the existing reference selection fence, persistence journal and undo owner (`insertReferenceLink`). Breaking: `RelayMarkLinkService` supplies `handlesLink` and `activateLink`, so paper and native-table links route through one host capability on both AppKit and UIKit. No document node, contract, engine artifact or custom text geometry changes.

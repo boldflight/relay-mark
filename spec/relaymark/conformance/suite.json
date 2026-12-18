@@ -73,6 +73,13 @@
       "schemas": ["../schemas/relaymark-document.schema.json", "../schemas/relaymark-manifest.schema.json"]
     },
     {
+      "id": "section-layout",
+      "source": "../examples/section-layout.relaymark",
+      "expected_ast": "../examples/section-layout.ast.json",
+      "expected_manifest": "../examples/section-layout.manifest.json",
+      "schemas": ["../schemas/relaymark-document.schema.json", "../schemas/relaymark-manifest.schema.json"]
+    },
+    {
       "id": "person-paper",
       "source": "../examples/person-paper.relaymark",
       "expected_ast": "../examples/person-paper.ast.json",

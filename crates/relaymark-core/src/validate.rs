@@ -318,6 +318,11 @@ fn validate_relay_block(block: &Value, diagnostics: &mut Vec<Value>, targets: Op
             {
                 diagnostics.push(error("relaymark.layout.columns", "relay.layout.columns must be an integer from 1 through 4."));
             }
+            if let Some(anchor) = props(block, "anchor").filter(|a| !a.is_null())
+                && !anchor.as_str().is_some_and(valid_anchor)
+            {
+                diagnostics.push(error("relaymark.layout.anchor", "relay.layout.anchor must be 1 to 64 lowercase letters, digits or hyphens."));
+            }
         }
         _ => {}
     }
@@ -884,4 +889,13 @@ fn validate_attribute(kind: &str, name: &str, value: &Value, attribute: &Value, 
         Some("string") if !value.is_string() => diagnostics.push(error("relaymark.attribute.string", format!("{field} must be a string."))),
         _ => {}
     }
+}
+
+// A section's fragment name: 1 to 64 lowercase letters, digits or hyphens,
+// starting with a letter or digit.
+fn valid_anchor(anchor: &str) -> bool {
+    let bytes = anchor.as_bytes();
+    (1..=64).contains(&bytes.len())
+        && (bytes[0].is_ascii_lowercase() || bytes[0].is_ascii_digit())
+        && bytes.iter().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'-')
 }

@@ -3,7 +3,7 @@
   "name": "Layout",
   "ast_type": "relay.layout",
   "category": "relay_kit",
-  "description": "A renderer-neutral grouping hint with a deterministic single-column fallback.",
+  "description": "A renderer-neutral section or grouping hint with a deterministic single-column fallback. Its style names the section's presentation for hosts that publish pages (a hero, a story, cards); a renderer that does not know a style shows the children in source order.",
   "capability": "layout.adaptive_columns",
   "fallback": "children",
   "attributes": {
@@ -22,6 +22,25 @@
     "label": {
       "type": "string",
       "description": "Optional accessible group label."
+    },
+    "style": {
+      "type": "enum",
+      "values": [
+        "plain",
+        "hero",
+        "story",
+        "cards",
+        "card",
+        "comparison",
+        "pricing",
+        "cta",
+        "editorial"
+      ],
+      "description": "Optional presentation of the section on a published page. Unknown or unsupported styles render as plain."
+    },
+    "anchor": {
+      "type": "string",
+      "description": "Optional stable fragment name for linking to the section: lowercase letters, digits and hyphens, at most 64 characters."
     }
   },
   "children": {
@@ -29,17 +48,28 @@
     "allowed_types": [
       "paragraph",
       "heading",
+      "quote",
+      "list",
+      "horizontal_rule",
+      "image",
+      "table",
+      "relay.callout",
+      "relay.video_embed",
       "relay.entity_reference",
       "relay.property_sheet",
       "relay.data_view",
-      "relay.action_row"
+      "relay.action_row",
+      "relay.paper_control",
+      "relay.layout"
     ],
     "min": 1
   },
   "validation": [
     "adaptive_columns requires a positive columns value when present",
     "unsupported layout capability renders children in source order as one column",
-    "layout never changes data semantics, authorization, or action behavior"
+    "layout never changes data semantics, authorization, or action behavior",
+    "anchor must be 1 to 64 lowercase letters, digits or hyphens, starting with a letter or digit",
+    "style never changes data semantics, authorization, or action behavior; it is presentation only"
   ],
   "projections": {
     "relay_kit": "LayoutGroup",
