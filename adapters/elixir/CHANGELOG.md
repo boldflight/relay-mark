@@ -1,5 +1,13 @@
 # RelayMark Elixir adapter release notes
 
+## 0.7.12
+
+- A layout can be a page section: an optional `style` (plain, hero, story,
+  cards, card, comparison, pricing, cta, editorial) and wider children,
+  including nested layouts. `RelayMark.Manifest.Layout.style` carries it.
+  A nested directive's indented source body imports as Markdown. The editor
+  schema hash changes.
+
 ## 0.7.11
 
 - Preserve authored video width through collaborative editing and HTML.
