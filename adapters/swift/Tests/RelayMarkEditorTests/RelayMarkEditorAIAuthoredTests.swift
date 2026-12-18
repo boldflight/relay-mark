@@ -47,6 +47,17 @@ struct RelayMarkEditorAIAuthoredTests {
         #expect(NativeProseCodec.value(rendered) == editor.text)
     }
 
+    /// A host's prose colour replaces the system label; without one the label stays.
+    @Test func theHostsTextColourLeadsTheSystemLabel() {
+        #if os(macOS)
+        let label = NSColor.labelColor, ink = NSColor(srgbRed: 0x1C / 255, green: 0x19 / 255, blue: 0x17 / 255, alpha: 1)
+        #else
+        let label = UIColor.label, ink = UIColor(red: 0x1C / 255, green: 0x19 / 255, blue: 0x17 / 255, alpha: 1)
+        #endif
+        #expect(RelayMarkEditorAppearance.resolvedTextColor(nil) == label)
+        #expect(RelayMarkEditorAppearance.resolvedTextColor(ink) == ink)
+    }
+
     @Test func typingAndPastingInsideAgentTextIsThePersons() throws {
         let (editor, saved) = try editor()
         let baseline = String(editor.text.characters)

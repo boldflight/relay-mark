@@ -7,6 +7,8 @@
 
 ## Next Swift release (after 0.7.10)
 
+- Hosts can set the paper's prose colour: `RelayMarkEditorAppearance.textColor` (an adaptive `NSColor`/`UIColor`) replaces the system label for body and heading text, at rest, while editing and in typed text. Subdued text keeps the system's secondary colour. Nil keeps the system label. No engine artifact, contract or Elixir change.
+
 - The editor schema allows the section form of `relay.layout` (a `style` and the wider children above) and its hash changes, so the engine artifact is rebuilt and pinned for this release. `RelayMarkLayout.style` carries the section style from the manifest.
 
 - Hosts can insert a pre-resolved ordinary link through the existing reference selection fence, persistence journal and undo owner (`insertReferenceLink`). Breaking: `RelayMarkLinkService` supplies `handlesLink` and `activateLink`, so paper and native-table links route through one host capability on both AppKit and UIKit. No document node, contract, engine artifact or custom text geometry changes.

@@ -10,12 +10,9 @@ typealias LayoutColor = UIColor
 #endif
 
 extension LayoutColor {
+    /// Prose text: the host's `RelayMarkEditorAppearance.textColor`, else the system label colour.
     static var labelColorCompat: LayoutColor {
-        #if os(macOS)
-        .labelColor
-        #else
-        .label
-        #endif
+        RelayMarkEditorAppearance.resolvedTextColor(RelayMarkEditorAppearance.textColor)
     }
     static var secondaryLabelColorCompat: LayoutColor {
         #if os(macOS)
