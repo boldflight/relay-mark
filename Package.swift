@@ -7,8 +7,8 @@ import PackageDescription
 // (relaymark-ffi and yniffi under one C module, RelayMarkFFI), built and
 // published by scripts/build-swift-engine.zsh as a release asset.
 // RELAYMARK_LOCAL_ENGINE=1 uses the script's local build instead.
-let engineURL = "https://github.com/boldflight/relay-mark/releases/download/engine-40fc95fcad56/RelayMarkFFI.xcframework.zip"
-let engineChecksum = "7cc501dd9760204c17fbd900007abb2502cbb81fdf7ec921aee7b70609df7366"
+let engineURL = "https://github.com/boldflight/relay-mark/releases/download/engine-212d827abfa5/RelayMarkFFI.xcframework.zip"
+let engineChecksum = "3bf253b31974caef34789fccb66e14782d198fcf6d9cc32ea4ff98576c28c085"
 let engine: Target = ProcessInfo.processInfo.environment["RELAYMARK_LOCAL_ENGINE"] == nil
     ? .binaryTarget(name: "RelayMarkFFI", url: engineURL, checksum: engineChecksum)
     : .binaryTarget(name: "RelayMarkFFI", path: "target/swift-engine/RelayMarkFFI.xcframework")
