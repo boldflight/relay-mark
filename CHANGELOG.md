@@ -2,9 +2,12 @@
 
 ## Elixir adapter 0.7.12
 
-- `relay.layout` is a section: it gains an optional `style` (plain, hero, story, cards, card, comparison, pricing, cta, editorial) and an optional `anchor` (1 to 64 lowercase letters, digits or hyphens), and may hold quotes, lists, rules, images, tables, callouts, videos, buttons and nested layouts besides its earlier children. Both are presentation only, appear in the manifest's `layouts`, and a renderer that does not know a style shows the children in source order. Breaking: the editor schema hash changes (new `section-layout` conformance fixture; the admitted descriptor moves with it), so every client updates together and the Swift engine artifact is rebuilt for the release.
+- `relay.layout` is a section: it gains an optional `style` (plain, hero, story, cards, card, comparison, pricing, cta, editorial) and may hold quotes, lists, task lists, code, rules, images, tables, callouts, videos, buttons, anchors and nested layouts besides its earlier children. The style is presentation only and appears in the manifest's `layouts` (and `RelayMark.Manifest.Layout.style`); a renderer that does not know a style shows the children in source order. Link to a section with an `@Anchor` inside it, which keeps one collision-checked set of fragment names. Breaking: the editor schema hash changes (new `section-layout` conformance fixture; the admitted descriptor moves with it), so every client updates together and stored documents are restamped by the host.
+- Source import: a directive's body loses its indentation (the header's own plus two spaces) before it is read, so a nested directive's indented body imports as Markdown instead of an indented code block, in the JavaScript and Rust readers alike.
 
 ## Next Swift release (after 0.7.10)
+
+- The editor schema allows the section form of `relay.layout` (a `style` and the wider children above) and its hash changes, so the engine artifact is rebuilt and pinned for this release. `RelayMarkLayout.style` carries the section style from the manifest.
 
 - Hosts can insert a pre-resolved ordinary link through the existing reference selection fence, persistence journal and undo owner (`insertReferenceLink`). Breaking: `RelayMarkLinkService` supplies `handlesLink` and `activateLink`, so paper and native-table links route through one host capability on both AppKit and UIKit. No document node, contract, engine artifact or custom text geometry changes.
 

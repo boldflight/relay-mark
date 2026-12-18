@@ -139,6 +139,17 @@ struct OpenDirective {
     header: String,
     body: Vec<String>,
     depth: usize,
+    /// A body line loses up to this many leading spaces: the header's own
+    /// indentation plus the two that mark a body, so a nested directive's
+    /// body reads as Markdown rather than an indented code block.
+    indent: usize,
+}
+
+impl OpenDirective {
+    fn push(&mut self, line: &str) {
+        let spaces = line.len() - line.trim_start_matches(' ').len();
+        self.body.push(line[spaces.min(self.indent)..].to_owned());
+    }
 }
 
 fn bare_linked_task_line(line: &str) -> String {
@@ -169,7 +180,7 @@ fn source_blocks(source: &str, namespace: &str, prefix: &[String]) -> Result<Vec
         }
         if let Some(open) = &fence {
             match directive.as_mut() {
-                Some(d) => d.body.push(line.to_owned()),
+                Some(d) => d.push(line),
                 None => plain.push(line.to_owned()),
             }
             let marker = open.chars().next().unwrap_or('`');
@@ -182,7 +193,7 @@ fn source_blocks(source: &str, namespace: &str, prefix: &[String]) -> Result<Vec
         if let Some(found) = js_regex!(r"^(`{3,}|~{3,})").find(trimmed) {
             fence = Some(found.as_str().to_owned());
             match directive.as_mut() {
-                Some(d) => d.body.push(line.to_owned()),
+                Some(d) => d.push(line),
                 None => plain.push(line.to_owned()),
             }
             continue;
@@ -208,13 +219,13 @@ fn source_blocks(source: &str, namespace: &str, prefix: &[String]) -> Result<Vec
             } else if header.is_some() {
                 open.depth += 1;
             }
-            open.body.push(line.to_owned());
+            open.push(line);
             continue;
         }
         if js_regex!(r"^<!--\s*relay:question\s+.*?\s*-->$").is_match(trimmed) {
             flush(&mut segments, &mut plain);
             directive =
-                Some(OpenDirective { historical: true, name: String::new(), attrs: Map::new(), header: trimmed.to_owned(), body: Vec::new(), depth: 1 });
+                Some(OpenDirective { historical: true, name: String::new(), attrs: Map::new(), header: trimmed.to_owned(), body: Vec::new(), depth: 1, indent: 0 });
             continue;
         }
         if js_regex!(r"^<!--\s*/relay:question\s*-->$").is_match(trimmed) {
@@ -223,7 +234,8 @@ fn source_blocks(source: &str, namespace: &str, prefix: &[String]) -> Result<Vec
         if let Some(header) = header {
             flush(&mut segments, &mut plain);
             let attrs = parse_attributes(header.get(2).map_or("", |m| m.as_str()))?;
-            directive = Some(OpenDirective { historical: false, name: header[1].to_owned(), attrs, header: trimmed.to_owned(), body: Vec::new(), depth: 1 });
+            let indent = line.len() - line.trim_start_matches(' ').len() + 2;
+            directive = Some(OpenDirective { historical: false, name: header[1].to_owned(), attrs, header: trimmed.to_owned(), body: Vec::new(), depth: 1, indent });
             continue;
         }
         if let Some(found) = js_regex!(r"^@DataView\((.*)\)\s*$").captures(trimmed) {

@@ -12,15 +12,13 @@
       "block_id": "b1",
       "mode": "one_column",
       "label": "Welcome",
-      "style": "hero",
-      "anchor": "top"
+      "style": "hero"
     },
     {
       "block_id": "b4",
       "mode": "adaptive_columns",
       "columns": 2,
-      "style": "cards",
-      "anchor": "features"
+      "style": "cards"
     },
     {
       "block_id": "b5",

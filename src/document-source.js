@@ -139,17 +139,20 @@ export function importDocument(original,{namespace}={}){
 function sourceBlocks(source,ns,prefix){
  const segments=[];let plain=[],directive=null,fence=null;
  const flush=()=>{if(plain.length){segments.push({kind:'markdown',source:plain.join('\n')});plain=[];}};
- const append=line=>directive?directive.body.push(line):plain.push(line);
+ // A body line loses up to its directive's indent (the header's own plus the two
+ // that mark a body), so a nested directive's body reads as Markdown, not code.
+ const dedent=line=>line.slice(Math.min(directive.indent||0,line.length-line.replace(/^ +/u,'').length));
+ const append=line=>directive?directive.body.push(dedent(line)):plain.push(line);
  for(const line of source.split('\n')){const t=line.trim();
   if(!fence&&!directive&&/^(?: {4}|\t)/u.test(line)){plain.push(line);continue;}
   if(fence){append(line);if(new RegExp('^'+fence[0]+'{'+fence.length+',}\\s*$').test(t))fence=null;continue;}
   const f=t.match(/^(`{3,}|~{3,})/);if(f){fence=f[0];append(line);continue;}
   const header=t.match(/^@([A-Z][A-Za-z0-9]*)(?:\((.*)\))?\s*\{\s*$/);
   if(directive?.historical){if(/^<!--\s*\/relay:question\s*-->$/.test(t)){segments.push({...directive,kind:'historical_question',source:directive.body.join('\n')});directive=null;}else directive.body.push(line);continue;}
-  if(directive){if(t==='}'&&--directive.depth===0){segments.push({...directive,kind:'directive',source:directive.body.join('\n')});directive=null;}else{if(header)directive.depth++;directive.body.push(line);}continue;}
+  if(directive){if(t==='}'&&--directive.depth===0){segments.push({...directive,kind:'directive',source:directive.body.join('\n')});directive=null;}else{if(header)directive.depth++;directive.body.push(dedent(line));}continue;}
   if(/^<!--\s*relay:question\s+.*?\s*-->$/.test(t)){flush();directive={historical:true,header:t,body:[]};continue;}
   if(/^<!--\s*\/relay:question\s*-->$/.test(t))throw new TypeError('Unexpected historical question closing');
-  if(header){flush();directive={name:header[1],attrs:parseAttributes(header[2]||''),header:t,body:[],depth:1};continue;}
+  if(header){flush();directive={name:header[1],attrs:parseAttributes(header[2]||''),header:t,body:[],depth:1,indent:line.length-line.replace(/^ +/u,'').length+2};continue;}
   const bodylessDataView=t.match(/^@DataView\((.*)\)\s*$/);
   if(bodylessDataView){flush();segments.push({kind:'directive',name:'DataView',attrs:parseAttributes(bodylessDataView[1]),header:t,source:''});continue;}
   const control=parsePaperControlSource(t);if(control){flush();segments.push({kind:'control',control});continue;}

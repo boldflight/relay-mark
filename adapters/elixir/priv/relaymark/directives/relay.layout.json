@@ -37,10 +37,6 @@
         "editorial"
       ],
       "description": "Optional presentation of the section on a published page. Unknown or unsupported styles render as plain."
-    },
-    "anchor": {
-      "type": "string",
-      "description": "Optional stable fragment name for linking to the section: lowercase letters, digits and hyphens, at most 64 characters."
     }
   },
   "children": {
@@ -50,6 +46,8 @@
       "heading",
       "quote",
       "list",
+      "code",
+      "task_list",
       "horizontal_rule",
       "image",
       "table",
@@ -68,7 +66,6 @@
     "adaptive_columns requires a positive columns value when present",
     "unsupported layout capability renders children in source order as one column",
     "layout never changes data semantics, authorization, or action behavior",
-    "anchor must be 1 to 64 lowercase letters, digits or hyphens, starting with a letter or digit",
     "style never changes data semantics, authorization, or action behavior; it is presentation only"
   ],
   "projections": {

@@ -9,13 +9,13 @@
     "contract_version": 1,
     "schema": "relaymark-prosemirror",
     "source_contract": "relaymark_ast",
-    "schema_hash": "ebe9b01e416d5a2e189f16ee08d22f8e14e611f3466765f37c2366d010e61cc7"
+    "schema_hash": "24a245bda26d8e733ccff5f818eb492e0a4217059960793e2ef1ced252e151bb"
    },
    "expected": {
     "contract_version": 1,
     "schema": "relaymark-prosemirror",
     "source_contract": "relaymark_ast",
-    "schema_hash": "ebe9b01e416d5a2e189f16ee08d22f8e14e611f3466765f37c2366d010e61cc7"
+    "schema_hash": "24a245bda26d8e733ccff5f818eb492e0a4217059960793e2ef1ced252e151bb"
    }
   },
   {
@@ -46,7 +46,7 @@
     "contract_version": 1,
     "schema": "relaymark-other",
     "source_contract": "relaymark_ast",
-    "schema_hash": "ebe9b01e416d5a2e189f16ee08d22f8e14e611f3466765f37c2366d010e61cc7"
+    "schema_hash": "24a245bda26d8e733ccff5f818eb492e0a4217059960793e2ef1ced252e151bb"
    },
    "expected_error": "Unsupported document descriptor"
   },
@@ -57,7 +57,7 @@
     "contract_version": 2,
     "schema": "relaymark-prosemirror",
     "source_contract": "relaymark_ast",
-    "schema_hash": "ebe9b01e416d5a2e189f16ee08d22f8e14e611f3466765f37c2366d010e61cc7"
+    "schema_hash": "24a245bda26d8e733ccff5f818eb492e0a4217059960793e2ef1ced252e151bb"
    },
    "expected_error": "Unsupported document descriptor"
   },
@@ -68,7 +68,7 @@
     "contract_version": 1,
     "schema": "relaymark-prosemirror",
     "source_contract": "relaymark_ast",
-    "schema_hash": "ebe9b01e416d5a2e189f16ee08d22f8e14e611f3466765f37c2366d010e61cc7",
+    "schema_hash": "24a245bda26d8e733ccff5f818eb492e0a4217059960793e2ef1ced252e151bb",
     "capabilities": [
      "x"
     ]

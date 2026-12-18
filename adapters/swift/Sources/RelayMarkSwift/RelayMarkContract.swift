@@ -3,5 +3,5 @@ public enum RelayMarkContract {
     public static let version = 1
     public static let schema = "relaymark-prosemirror"
     public static let sourceContract = "relaymark_ast"
-    public static let schemaHash = "ebe9b01e416d5a2e189f16ee08d22f8e14e611f3466765f37c2366d010e61cc7"
+    public static let schemaHash = "24a245bda26d8e733ccff5f818eb492e0a4217059960793e2ef1ced252e151bb"
 }

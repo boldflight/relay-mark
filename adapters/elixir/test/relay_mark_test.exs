@@ -1,6 +1,13 @@
 defmodule RelayMarkTest do
   use ExUnit.Case, async: true
 
+  test "a section's style reaches the decoded manifest" do
+    manifest_json = fixture("../../../spec/relaymark/examples/section-layout.manifest.json")
+
+    assert {:ok, manifest} = RelayMark.decode_manifest(manifest_json)
+    assert Enum.map(manifest.layouts, & &1.style) == ["hero", "cards", "card", "card"]
+  end
+
   test "decodes and projects the portable Person Paper composition contract" do
     ast = fixture("../../../spec/relaymark/examples/person-paper.ast.json")
     manifest_json = fixture("../../../spec/relaymark/examples/person-paper.manifest.json")

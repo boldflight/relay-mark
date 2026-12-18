@@ -694,7 +694,9 @@ public struct RelayMarkLayout: Codable, Equatable, Sendable {
     public let mode: String
     public let columns: Int?
     public let label: String?
-    enum CodingKeys: String, CodingKey { case blockID = "block_id"; case mode, columns, label }
+    /// The section's presentation on a published page; nil is plain.
+    public let style: String?
+    enum CodingKeys: String, CodingKey { case blockID = "block_id"; case mode, columns, label, style }
 }
 
 public struct RelayMarkCapabilityRequirement: Codable, Equatable, Sendable {

@@ -274,14 +274,6 @@ function validateLayout(block, diagnostics) {
       error("relaymark.layout.columns", "relay.layout.columns must be an integer from 1 through 4.")
     );
   }
-
-  const anchor = block.props?.anchor;
-
-  if (anchor !== undefined && anchor !== null && (typeof anchor !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/u.test(anchor))) {
-    diagnostics.push(
-      error("relaymark.layout.anchor", "relay.layout.anchor must be 1 to 64 lowercase letters, digits or hyphens.")
-    );
-  }
 }
 
 function validateBindingAddress(value, label, diagnostics) {

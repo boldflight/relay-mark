@@ -158,7 +158,6 @@ pub fn project_manifest(document: &Value, diagnostics: &[Value]) -> Value {
                     ("columns", present(block, "columns")),
                     ("label", present(block, "label")),
                     ("style", present(block, "style")),
-                    ("anchor", present(block, "anchor")),
                 ]),
             ),
             "relay.action_row" => {
