@@ -154,10 +154,9 @@ pub fn project_manifest(document: &Value, diagnostics: &[Value]) -> Value {
                 "layouts",
                 compact(vec![
                     ("block_id", id.clone()),
-                    ("mode", or_value(block, "mode", json!("one_column"))),
-                    ("columns", present(block, "columns")),
+                    ("columns", or_value(block, "columns", json!(1))),
                     ("label", present(block, "label")),
-                    ("style", present(block, "style")),
+                    ("style", or_value(block, "style", json!("plain"))),
                 ]),
             ),
             "relay.action_row" => {

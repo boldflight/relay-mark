@@ -153,20 +153,18 @@ end
 
 defmodule RelayMark.Manifest.Layout do
   @moduledoc "Portable layout-hint projection."
-  defstruct [:block_id, :mode, :columns, :label, :style]
+  defstruct [:block_id, :columns, :label, :style]
 
   @type t :: %__MODULE__{
           block_id: String.t(),
-          mode: String.t(),
-          columns: pos_integer() | nil,
+          columns: pos_integer(),
           label: String.t() | nil,
-          style: String.t() | nil
+          style: String.t()
         }
   def from_map(map),
     do:
       struct!(__MODULE__,
         block_id: map["block_id"],
-        mode: map["mode"],
         columns: map["columns"],
         label: map["label"],
         style: map["style"]

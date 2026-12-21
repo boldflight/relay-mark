@@ -61,6 +61,8 @@ pub struct DirectiveNode {
     pub name: &'static str,
     pub attributes: Map,
     pub allowed_children: Vec<String>,
+    /// The directive names no children: it holds any block, as a callout does.
+    pub any_block: bool,
     pub minimum_children: usize,
 }
 
@@ -76,6 +78,12 @@ const DIRECTIVE_NODES: &[(&str, &str)] = &[
     ("relay.file_ref", "relayFile"),
     ("relay.note_ref", "relayNote"),
     ("relay.url_ref", "relayUrl"),
+];
+
+const BLOCK_TYPES: &[&str] = &[
+    "paragraph", "heading", "quote", "list", "task_list", "code", "horizontal_rule", "image", "table",
+    "relay.callout", "relay.video_embed", "relay.entity_reference", "relay.agent_suggestion", "relay.data_view",
+    "relay.form_question", "relay.paper_control",
 ];
 
 /// Editor node names for each AST block type.
@@ -107,6 +115,21 @@ pub fn pm_names_for(ast_type: &str) -> Option<&'static [&'static str]> {
     })
 }
 
+/// The AST types the editor schema calls blocks.
+fn every_block() -> Vec<String> {
+    let nodes = crate::schema::editor_schema().source["nodes"].as_array().expect("schema nodes");
+    let is_block = |name: &str| {
+        nodes.iter().any(|n| n["name"] == name && n["group"].as_str().unwrap_or_default().split(' ').any(|group| group == "block"))
+    };
+    BLOCK_TYPES
+        .iter()
+        .copied()
+        .chain(DIRECTIVE_NODES.iter().map(|(ty, _)| *ty))
+        .filter(|ty| pm_names_for(ty).is_some_and(|names| names.iter().all(|name| is_block(name))))
+        .map(str::to_owned)
+        .collect()
+}
+
 pub struct Registry {
     pub directives: Vec<Directive>,
     pub nodes: Vec<DirectiveNode>,
@@ -133,10 +156,13 @@ fn load() -> Registry {
         .iter()
         .map(|&(ast_type, name)| {
             let spec = &directives.iter().find(|d| d.ast_type == ast_type).expect("registered directive").spec;
-            let allowed_children: Vec<String> =
-                spec["children"]["allowed_types"].as_array().expect("directive children").iter().map(|t| t.as_str().unwrap_or_default().to_owned()).collect();
+            let named = spec["children"]["allowed_types"].as_array();
+            let allowed_children: Vec<String> = match named {
+                Some(types) => types.iter().map(|t| t.as_str().unwrap_or_default().to_owned()).collect(),
+                None => every_block(),
+            };
             let minimum_children = spec["children"]["min"].as_u64().unwrap_or(0) as usize;
-            DirectiveNode { ast_type, name, attributes: spec["attributes"].as_object().cloned().unwrap_or_default(), allowed_children, minimum_children }
+            DirectiveNode { ast_type, name, attributes: spec["attributes"].as_object().cloned().unwrap_or_default(), allowed_children, any_block: named.is_none(), minimum_children }
         })
         .collect();
     Registry { directives, nodes }
@@ -222,7 +248,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("{} missing from editor schema", node.name));
             let names: Vec<&str> =
                 node.allowed_children.iter().flat_map(|child| pm_names_for(child).expect("directive child has an editor node").iter().copied()).collect();
-            let alternatives = if names.len() == 1 { names[0].to_owned() } else { format!("({})", names.join(" | ")) };
+            let alternatives = if node.any_block { "block".to_owned() } else if names.len() == 1 { names[0].to_owned() } else { format!("({})", names.join(" | ")) };
             let content = alternatives + if node.minimum_children > 0 { "+" } else { "*" };
             assert_eq!(declared["content"], content.as_str(), "{}", node.name);
             let declared_attrs: Vec<&String> = declared["attrs"].as_object().unwrap().keys().filter(|k| *k != "relaymarkId").collect();

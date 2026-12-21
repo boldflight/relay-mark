@@ -3,70 +3,40 @@
   "name": "Layout",
   "ast_type": "relay.layout",
   "category": "relay_kit",
-  "description": "A renderer-neutral section or grouping hint with a deterministic single-column fallback. Its style names the section's presentation for hosts that publish pages (a hero, a story, cards); a renderer that does not know a style shows the children in source order.",
+  "description": "Arranges ordinary blocks: up to four columns and a look for its place on a page. Sections come from headings, not from layouts. Narrow or unsupporting renderers show the children in source order, in one column.",
   "capability": "layout.adaptive_columns",
   "fallback": "children",
   "attributes": {
-    "mode": {
-      "type": "enum",
-      "values": [
-        "one_column",
-        "adaptive_columns"
-      ],
-      "default": "one_column"
-    },
     "columns": {
       "type": "integer",
-      "description": "Preferred maximum columns for adaptive layout. Renderers may use fewer."
-    },
-    "label": {
-      "type": "string",
-      "description": "Optional accessible group label."
+      "default": 1,
+      "description": "The most columns to use, 1 through 4. Renderers may use fewer."
     },
     "style": {
       "type": "enum",
       "values": [
         "plain",
-        "hero",
-        "story",
+        "lead",
+        "steps",
         "cards",
-        "card",
-        "comparison",
-        "pricing",
-        "cta",
-        "editorial"
+        "highlight"
       ],
-      "description": "Optional presentation of the section on a published page. Unknown or unsupported styles render as plain."
+      "default": "plain",
+      "description": "A look, never a meaning: the page's opening (lead), numbered or illustrated steps, cards, or a highlighted block."
+    },
+    "label": {
+      "type": "string",
+      "description": "A name for screen readers. Never shown."
     }
   },
   "children": {
     "mode": "block",
-    "allowed_types": [
-      "paragraph",
-      "heading",
-      "quote",
-      "list",
-      "code",
-      "task_list",
-      "horizontal_rule",
-      "image",
-      "table",
-      "relay.callout",
-      "relay.video_embed",
-      "relay.entity_reference",
-      "relay.property_sheet",
-      "relay.data_view",
-      "relay.action_row",
-      "relay.paper_control",
-      "relay.layout"
-    ],
     "min": 1
   },
   "validation": [
-    "adaptive_columns requires a positive columns value when present",
-    "unsupported layout capability renders children in source order as one column",
-    "layout never changes data semantics, authorization, or action behavior",
-    "style never changes data semantics, authorization, or action behavior; it is presentation only"
+    "columns is an integer from 1 through 4",
+    "a renderer without layout support shows the children in source order as one column",
+    "a layout never changes data, access, actions, or where a section begins or ends"
   ],
   "projections": {
     "relay_kit": "LayoutGroup",
