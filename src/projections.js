@@ -76,9 +76,9 @@ export function projectManifest(document, diagnostics = []) {
       manifest.layouts.push(
         compactObject({
           block_id: block.id,
-          columns: block.props.columns ?? 1,
+          columns: block.props.columns || 1,
           label: block.props.label,
-          style: block.props.style ?? "plain"
+          style: block.props.style || "plain"
         })
       );
     }
