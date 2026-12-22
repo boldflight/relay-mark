@@ -704,23 +704,20 @@
     },
     {
       "name": "relayLayout",
-      "content": "(paragraph | heading | blockquote | bulletList | orderedList | codeBlock | taskList | horizontalRule | image | table | callout | videoEmbed | relayEntityReference | relayPropertySheet | relayDataView | relayAction | relayButton | relayAnchor | relayConnection | relayLayout)+",
+      "content": "block+",
       "group": "block",
       "defining": true,
       "attrs": {
         "relaymarkId": {
           "default": null
         },
-        "mode": {
-          "default": "one_column"
-        },
         "columns": {
-          "default": null
-        },
-        "label": {
-          "default": null
+          "default": 1
         },
         "style": {
+          "default": "plain"
+        },
+        "label": {
           "default": null
         }
       },

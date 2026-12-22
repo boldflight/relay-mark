@@ -753,7 +753,7 @@ fn map_paragraph(node: &Value, seen: &mut Seen) -> Result<Value> {
 
 const QUESTION_FIELDS: [&str; 7] = ["id", "type", "required", "points", "min", "max", "settings"];
 const OPTION_FIELDS: [&str; 4] = ["id", "correct", "points", "settings"];
-const QUESTION_TYPES: [&str; 24] = [
+const QUESTION_TYPES: [&str; 23] = [
     "short_text",
     "long_text",
     "email",
@@ -765,7 +765,6 @@ const QUESTION_TYPES: [&str; 24] = [
     "linear_scale",
     "date",
     "file_upload",
-    "page_break",
     "single_select",
     "multi_select",
     "entity_ref",

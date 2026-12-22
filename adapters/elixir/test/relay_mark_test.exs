@@ -5,7 +5,7 @@ defmodule RelayMarkTest do
     manifest_json = fixture("../../../spec/relaymark/examples/section-layout.manifest.json")
 
     assert {:ok, manifest} = RelayMark.decode_manifest(manifest_json)
-    assert Enum.map(manifest.layouts, & &1.style) == ["hero", "cards", "card", "card"]
+    assert Enum.map(manifest.layouts, & &1.style) == ["lead", "cards", "highlight", "highlight"]
   end
 
   test "decodes and projects the portable Person Paper composition contract" do

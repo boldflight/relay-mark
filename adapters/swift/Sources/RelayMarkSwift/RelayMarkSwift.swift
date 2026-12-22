@@ -691,12 +691,13 @@ public struct RelayMarkDataView: Codable, Equatable, Sendable {
 
 public struct RelayMarkLayout: Codable, Equatable, Sendable {
     public let blockID: String
-    public let mode: String
-    public let columns: Int?
+    /// The most columns to use, 1 through 4.
+    public let columns: Int
+    /// A name for screen readers. Never shown.
     public let label: String?
-    /// The section's presentation on a published page; nil is plain.
-    public let style: String?
-    enum CodingKeys: String, CodingKey { case blockID = "block_id"; case mode, columns, label, style }
+    /// A look: plain, lead, steps, cards or highlight.
+    public let style: String
+    enum CodingKeys: String, CodingKey { case blockID = "block_id"; case columns, label, style }
 }
 
 public struct RelayMarkCapabilityRequirement: Codable, Equatable, Sendable {
