@@ -10,24 +10,25 @@
   "layouts": [
     {
       "block_id": "b1",
-      "columns": 1,
+      "mode": "one_column",
       "label": "Welcome",
-      "style": "lead"
+      "style": "hero"
     },
     {
       "block_id": "b4",
+      "mode": "adaptive_columns",
       "columns": 2,
       "style": "cards"
     },
     {
       "block_id": "b5",
-      "columns": 1,
-      "style": "highlight"
+      "mode": "one_column",
+      "style": "card"
     },
     {
       "block_id": "b8",
-      "columns": 1,
-      "style": "highlight"
+      "mode": "one_column",
+      "style": "card"
     }
   ],
   "capabilities": [

@@ -345,9 +345,9 @@ test('readable Markdown names directives as registered, so it imports again',()=
 test('nested indented sections import as sections, not code, and round-trip',()=>{
  const source=readFileSync(new URL('../spec/relaymark/examples/section-layout.relaymark',import.meta.url),'utf8');
  const ast=parseDocument(source,{namespace:'sections'});
- const [lead]=ast.blocks,cards=lead.content[2];
- assert.deepEqual(lead.content.map(x=>x.type),['heading','paragraph','relay.layout']);
- assert.deepEqual(cards.content.map(x=>[x.props.style,x.content.map(y=>y.type)]),[['highlight',['heading','paragraph']],['highlight',['heading','paragraph']]]);
+ const [hero]=ast.blocks,cards=hero.content[2];
+ assert.deepEqual(hero.content.map(x=>x.type),['heading','paragraph','relay.layout']);
+ assert.deepEqual(cards.content.map(x=>[x.props.style,x.content.map(y=>y.type)]),[['card',['heading','paragraph']],['card',['heading','paragraph']]]);
  assert.deepEqual(parseDocument(serializeDocument(ast)),ast);
  assert.match(renderDocument(ast),/data-relay-directive="relay.layout"/);
 });

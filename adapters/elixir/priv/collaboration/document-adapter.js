@@ -731,7 +731,7 @@ function checkDimensions(props) {
 
 const questionFields = ["id", "type", "required", "points", "min", "max", "settings"];
 const optionFields = ["id", "correct", "points", "settings"];
-const questionTypes = new Set(["short_text","long_text","email","phone","number","multiple_choice","checkboxes","dropdown","linear_scale","date","file_upload","single_select","multi_select","entity_ref","file","slot_picker","hidden_field","calculated_field","video_question","video_response","payment","payment_block","lightning_payment"]);
+const questionTypes = new Set(["short_text","long_text","email","phone","number","multiple_choice","checkboxes","dropdown","linear_scale","date","file_upload","page_break","single_select","multi_select","entity_ref","file","slot_picker","hidden_field","calculated_field","video_question","video_response","payment","payment_block","lightning_payment"]);
 export function validateQuestionProps(props, option = false) {
   assertObject(props, "form authored props");
   onlyKeys(props, option ? optionFields : questionFields, "form authored props");

@@ -1,4 +1,4 @@
-@Layout(columns: 2, label: "Person overview", style: "plain") {
+@Layout(columns: 2, label: "Person overview", mode: "adaptive_columns") {
   @EntityRef(id: "entity:person-jordan", label: "Jordan Lee", projection: "card") {
     Jordan Lee
   }

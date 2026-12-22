@@ -33,9 +33,9 @@
   "layouts": [
     {
       "block_id": "b1",
+      "mode": "adaptive_columns",
       "columns": 2,
-      "label": "Person overview",
-      "style": "plain"
+      "label": "Person overview"
     }
   ],
   "capabilities": [

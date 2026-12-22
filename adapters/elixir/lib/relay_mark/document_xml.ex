@@ -51,7 +51,7 @@ defmodule RelayMark.DocumentXML do
       marks:
         ~w(ai_authored code_span emphasis highlight link strikethrough strong subscript superscript underline),
       question_types:
-        ~w(calculated_field checkboxes date dropdown email entity_ref file file_upload hidden_field lightning_payment linear_scale long_text multi_select multiple_choice number payment payment_block phone short_text single_select slot_picker video_question video_response)
+        ~w(calculated_field checkboxes date dropdown email entity_ref file file_upload hidden_field lightning_payment linear_scale long_text multi_select multiple_choice number page_break payment payment_block phone short_text single_select slot_picker video_question video_response)
     }
   end
 

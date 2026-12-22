@@ -1,14 +1,5 @@
 # RelayMark Elixir adapter release notes
 
-## 0.7.13
-
-- A layout only arranges blocks: `columns` (1 to 4, default 1), `style`
-  (plain, lead, steps, cards, highlight; default plain) and an optional
-  `label`. Breaking: `mode` and the styles hero, story, card, comparison,
-  pricing, cta and editorial are gone. A layout holds any block.
-- Breaking: `page_break` is no longer a question type; a form's pages come
-  from its headings. The editor schema hash changes.
-
 ## 0.7.12
 
 - A layout can be a page section: an optional `style` (plain, hero, story,

@@ -1,12 +1,5 @@
 # RelayMark Git and Swift release notes
 
-## Elixir adapter 0.7.13
-
-- A layout only arranges blocks. `relay.layout` has `columns` (1 to 4, default 1), `style` (plain, lead, steps, cards, highlight; default plain) and an optional `label` for screen readers. Breaking: `mode` is gone (columns say it), and so are the styles hero, story, card, comparison, pricing, cta and editorial. Sections come from headings, never from a layout.
-- A layout holds any block, form questions included, as a callout does. A directive specification that names no `allowed_types` means any block.
-- Breaking: `page_break` is no longer a question type. A form's pages come from its headings.
-- The manifest's `layouts` always carry `columns` and `style`. The editor schema hash changes, so every client updates together, the engine artifact is rebuilt, and hosts convert and restamp stored documents.
-
 ## Elixir adapter 0.7.12
 
 - `relay.layout` is a section: it gains an optional `style` (plain, hero, story, cards, card, comparison, pricing, cta, editorial) and may hold quotes, lists, task lists, code, rules, images, tables, callouts, videos, buttons, anchors and nested layouts besides its earlier children. The style is presentation only and appears in the manifest's `layouts` (and `RelayMark.Manifest.Layout.style`); a renderer that does not know a style shows the children in source order. Link to a section with an `@Anchor` inside it, which keeps one collision-checked set of fragment names. Breaking: the editor schema hash changes (new `section-layout` conformance fixture; the admitted descriptor moves with it), so every client updates together and stored documents are restamped by the host.

@@ -1,16 +1,16 @@
-@Layout(style: "lead", label: "Welcome") {
+@Layout(style: "hero", label: "Welcome") {
   # Care that keeps pace with your people
 
   Relay keeps every coaching relationship in one calm place.
 
-  @Layout(columns: 2, style: "cards") {
-    @Layout(style: "highlight") {
+  @Layout(columns: 2, mode: "adaptive_columns", style: "cards") {
+    @Layout(style: "card") {
       ## Notes
 
       Every session, findable.
     }
 
-    @Layout(style: "highlight") {
+    @Layout(style: "card") {
       ## People
 
       Who needs you this week.

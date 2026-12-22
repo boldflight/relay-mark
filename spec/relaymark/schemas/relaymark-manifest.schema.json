@@ -243,13 +243,19 @@
       "additionalProperties": false,
       "required": [
         "block_id",
-        "columns",
-        "style"
+        "mode"
       ],
       "properties": {
         "block_id": {
           "type": "string",
           "minLength": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "one_column",
+            "adaptive_columns"
+          ]
         },
         "columns": {
           "type": "integer",
@@ -263,10 +269,14 @@
           "type": "string",
           "enum": [
             "plain",
-            "lead",
-            "steps",
+            "hero",
+            "story",
             "cards",
-            "highlight"
+            "card",
+            "comparison",
+            "pricing",
+            "cta",
+            "editorial"
           ]
         }
       }
