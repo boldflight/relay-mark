@@ -3,6 +3,34 @@
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for building, testing, conformance
 and licensing.
 
+## Where this fits
+
+RelayMark is the open document language behind Relay: what a note, a message
+body or a published page is made of. This repository is public and
+self-contained. It owns the specification, the conformance fixtures, the Rust
+engine, the JavaScript reference runtime and the generic Swift and Elixir
+adapters.
+
+- Relay's server owns authorization, stored data and actions. Apps own their
+  screens, navigation and storage. A sharing protocol, kept separately, owns how
+  a document travels between people. None of that belongs in the grammar or in
+  this repository.
+- Product positioning, priorities and plans are kept with the Relay server and
+  its workspace, not here. Do not add private links, customer names, task
+  identifiers from private trackers, credentials or unreleased product plans to
+  any file in this repository, including commit messages and fixtures.
+- A schema change stays on a branch until a Relay server that serves that
+  schema is ready for production, because released apps pin `main`.
+- Portable layer composition is under review for ink. The direction is that an
+  annotation may be drawn over the content it marks, anchored to that content
+  and never to page coordinates, while a document keeps one accessible reading
+  order. The specification still describes linear placement only, and it
+  defines no stroke format or mark storage. Treat the `ink` role as reserved,
+  and change the specification and its fixtures together when that work is
+  scheduled.
+
+## Rules
+
 - The specification and conformance fixtures under `spec/relaymark/` own
   cross-runtime meaning. Keep hosts and product authorization outside the
   grammar: headers, navigation, containers, previews and collection engines
