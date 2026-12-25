@@ -154,7 +154,9 @@ enum NativeProseCodec {
                            mediaImages: RelayMarkImageStore? = nil,
                            unavailableEntityReferences: Set<String> = [],
                            startingAt base: Int = 0, inParagraphAt paragraphStart: Int? = nil,
-                           listContext: ListContext? = nil) -> NSAttributedString {
+                           listContext: ListContext? = nil, reading: RelayMarkReadingStyle? = nil) -> NSAttributedString {
+        let textColor = reading?.textColor ?? .labelColorCompat, secondaryColor = reading?.secondaryColor ?? .secondaryLabelColorCompat
+        let redLetterColor = reading?.redLetterColor ?? RelayMarkReadingSettings.Palette.system.platform(.redLetter)
         // Metadata is in paper offsets; `value` starts at `base`.
         func local(_ range: NSRange) -> NSRange { NSRange(location: range.location - base, length: range.length) }
         let result = NSMutableAttributedString(string: "")
@@ -205,17 +207,24 @@ enum NativeProseCodec {
                 if case .header(let level) = component.kind { size = level == 1 ? 28 : level == 2 ? 23 : 19; heading = true }
                 if case .codeBlock = component.kind { code = true }
             }
+            size *= reading?.scale ?? 1
+            // The serif and rounded faces have no superior figures; the system face draws its own.
+            let script = offered.contains(.subscript) || offered.contains(.superscript)
             let bold = heading || intent.contains(.stronglyEmphasized), italic = intent.contains(.emphasized)
             #if os(macOS)
             var font = code ? NSFont.monospacedSystemFont(ofSize: size, weight: bold ? .bold : .regular) : NSFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+            if !code, !script, let reading { font = reading.typeface(font) }
             if italic { font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask) }
             #else
             var font = code ? UIFont.monospacedSystemFont(ofSize: size, weight: bold ? .bold : .regular) : UIFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+            if !code, !script, let reading { font = reading.typeface(font) }
             if italic, let descriptor = font.fontDescriptor.withSymbolicTraits(font.fontDescriptor.symbolicTraits.union(.traitItalic)) { font = UIFont(descriptor: descriptor, size: size) }
-            font = UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
+            font = UIFontMetrics(forTextStyle: .body).scaledFont(for: font, compatibleWith: reading.map {
+                UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory($0.systemSize))
+            })
             #endif
             var attrs: [NSAttributedString.Key: Any] = [.font: font,
-                .relayBold: bold, .relayItalic: italic, .foregroundColor: PlatformColor.labelColorCompat]
+                .relayBold: bold, .relayItalic: italic, .foregroundColor: textColor]
             // Block separators carry no inline intent. Preserve absence rather
             // than turning an unchanged native roundtrip into a different baseline.
             if let originalIntent = run.inlinePresentationIntent { attrs[.relayIntent] = originalIntent }
@@ -224,23 +233,36 @@ enum NativeProseCodec {
             if !offered.isEmpty { attrs[.relayOfferedMarks] = offered }
             if offered.contains(.underline) { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
             if offered.contains(.highlight) { attrs[.backgroundColor] = PlatformColor.systemYellow.withAlphaComponent(0.25) }
+            // Colour is never the only sign: VoiceOver hears the mark's name.
+            if offered.contains(.redLetter) {
+                attrs[.foregroundColor] = redLetterColor
+                attrs[redLetterSpeech.key] = redLetterSpeech.value
+            }
             // Agent-written words read subdued, as on web, until a person edits them.
             if let run = run[RelayMarkAIAuthoredAttribute.self] {
-                attrs[.relayAIAuthored] = run; attrs[.foregroundColor] = PlatformColor.secondaryLabelColorCompat
+                attrs[.relayAIAuthored] = run; attrs[.foregroundColor] = secondaryColor
             }
             // A block separator belongs to no title; whichever paragraph a render reaches it from,
             // it stays unmarked.
             if let task = taskRuns[paragraphStart], run.inlinePresentationIntent != nil {
                 attrs[.relayTaskItem] = task
                 // Checked presentation does not introduce a canonical strike mark.
-                if task.checked { attrs[.foregroundColor] = PlatformColor.secondaryLabelColorCompat }
+                if task.checked { attrs[.foregroundColor] = secondaryColor }
             }
-            if offered.contains(.subscript) || offered.contains(.superscript) {
+            if script {
                 attrs[.font] = scriptFont(font, inferior: offered.contains(.subscript))
+            }
+            if offered.contains(.smallCaps), let font = attrs[.font] as? PlatformFont {
+                attrs[.font] = featureFont(font, type: kLowerCaseType, selector: kLowerCaseSmallCapsSelector)
             }
             if let link = run.link { attrs[.link] = link }
             let paragraph = NSMutableParagraphStyle()
             paragraph.paragraphSpacing = 5
+            if let reading {
+                paragraph.lineSpacing = heading || code ? 0 : (font.pointSize * reading.leading).rounded()
+                paragraph.paragraphSpacing = (font.pointSize * 0.6).rounded()
+                if heading, result.length > 0 { paragraph.paragraphSpacingBefore = (font.pointSize * 0.5).rounded() }
+            }
             paragraph.textLists = paragraphLists(run.presentationIntent, task: taskStates[paragraphStart])
             if run.presentationIntent?.components.contains(where: { if case .blockQuote = $0.kind { true } else { false } }) == true {
                 paragraph.headIndent = 18
@@ -368,8 +390,53 @@ enum NativeProseCodec {
             result.addAttribute(.attachment, value: AgentSuggestionAttachment.attachment(
                 atom: atom, font: font), range: local(atom.range))
         }
+        if reading != nil { hangPoetry(in: result) }
         resolveBackgrounds(in: result)
         return result
+    }
+
+    /// A poetic line begins with em spaces, one for each step in from the margin
+    /// (spec/relaymark/reading/README.md). TextKit indents paragraphs, not lines, so
+    /// a stanza's line breaks become paragraph breaks of the same length and each
+    /// line hangs its own wrapped text two ems deeper. Only a read-only view may
+    /// show text this way: its offsets are unchanged, its characters are not.
+    private static func hangPoetry(in result: NSMutableAttributedString) {
+        let em = "\u{2003}" as NSString, verse = CharacterSet(charactersIn: "\u{2003}")
+        var start = 0
+        while start < result.length {
+            let paragraph = (result.string as NSString).paragraphRange(for: NSRange(location: start, length: 0))
+            start = NSMaxRange(paragraph)
+            var text = (result.string as NSString).substring(with: paragraph)
+            if text.hasSuffix("\n") { text.removeLast() }
+            let lines = text.components(separatedBy: "\u{2028}")
+            guard lines.contains(where: { $0.hasPrefix("\u{2003}") }),
+                  let style = result.attribute(.paragraphStyle, at: paragraph.location, effectiveRange: nil) as? NSParagraphStyle else { continue }
+            var line = paragraph.location
+            for (index, words) in lines.enumerated() {
+                let last = index == lines.count - 1, length = words.utf16.count
+                let whole = NSRange(location: line, length: last ? start - line : length + 1)
+                if !last { result.replaceCharacters(in: NSRange(location: line + length, length: 1), with: "\n") }
+                let steps = words.unicodeScalars.prefix { verse.contains($0) }.count
+                let hanging = style.mutableCopy() as! NSMutableParagraphStyle
+                if !last { hanging.paragraphSpacing = 0 }
+                if index > 0 { hanging.paragraphSpacingBefore = 0 }
+                if steps > 0, let font = result.attribute(.font, at: line, effectiveRange: nil) {
+                    hanging.headIndent = style.headIndent + CGFloat(steps + 2) * em.size(withAttributes: [.font: font]).width
+                }
+                if whole.length > 0 { result.addAttribute(.paragraphStyle, value: hanging, range: whole) }
+                line = NSMaxRange(whole)
+            }
+        }
+    }
+
+    /// What assistive technology says of red-letter text.
+    private static var redLetterSpeech: (key: NSAttributedString.Key, value: Any) {
+        let name = String(localized: "Red letter", bundle: .module, comment: "Spoken with words an edition prints in red, such as the words of Jesus.")
+        #if os(macOS)
+        return (.accessibilityCustomText, [name])
+        #else
+        return (.accessibilityTextCustom, [name])
+        #endif
     }
 
     /// The paper as the editor shows it: each table is one attachment character
@@ -388,14 +455,14 @@ enum NativeProseCodec {
                          suggestionAtoms: [RelayMarkCollaborativeProse.SuggestionAtom] = [],
                          mediaImages: RelayMarkImageStore? = nil,
                          unavailableEntityReferences: Set<String> = [], startingAt base: Int = 0,
-                         listContext: ListContext? = nil,
+                         listContext: ListContext? = nil, reading: RelayMarkReadingStyle? = nil,
                          tables: (Int, Int, [RelayTableCellModel]) -> RelayTableAttachment) -> (text: NSAttributedString, spans: [RelayTableSpan]) {
         let full = attributed(value, emptyBlocks: emptyBlocks, tableCells: tableCells, callouts: callouts,
             questions: questions, taskItems: taskItems,
             inlineAtoms: inlineAtoms, blockAtoms: blockAtoms, authoredWidgets: authoredWidgets,
             entityReferenceAtoms: entityReferenceAtoms, mediaAtoms: mediaAtoms, suggestionAtoms: suggestionAtoms,
             mediaImages: mediaImages, unavailableEntityReferences: unavailableEntityReferences,
-            startingAt: base, listContext: listContext)
+            startingAt: base, listContext: listContext, reading: reading)
         guard !tableCells.isEmpty else { return (full, []) }
         let groups = tableModels(tableCells, in: full, base: base)
         guard !groups.isEmpty else { return (full, []) }
@@ -452,18 +519,21 @@ enum NativeProseCodec {
     /// Unsupported glyphs keep their ordinary native form; no offset or size is synthesized.
     /// https://developer.apple.com/fonts/TrueType-Reference-Manual/RM09/AppendixF.html
     private static func scriptFont(_ font: PlatformFont, inferior: Bool) -> PlatformFont {
-        let selector = inferior ? kInferiorsSelector : kSuperiorsSelector
+        featureFont(font, type: kVerticalPositionType, selector: inferior ? kInferiorsSelector : kSuperiorsSelector)
+    }
+
+    /// The same font with one more of its own typographic features. A font
+    /// without the feature keeps its ordinary glyphs.
+    private static func featureFont(_ font: PlatformFont, type: Int, selector: Int) -> PlatformFont {
         #if os(macOS)
-        let feature: [NSFontDescriptor.FeatureKey: Int] = [
-            .typeIdentifier: kVerticalPositionType, .selectorIdentifier: selector
-        ]
-        let descriptor = font.fontDescriptor.addingAttributes([.featureSettings: [feature]])
+        let feature: [NSFontDescriptor.FeatureKey: Int] = [.typeIdentifier: type, .selectorIdentifier: selector]
+        let current = font.fontDescriptor.object(forKey: .featureSettings) as? [[NSFontDescriptor.FeatureKey: Int]] ?? []
+        let descriptor = font.fontDescriptor.addingAttributes([.featureSettings: current + [feature]])
         return NSFont(descriptor: descriptor, size: font.pointSize) ?? font
         #else
-        let feature: [UIFontDescriptor.FeatureKey: Int] = [
-            .type: kVerticalPositionType, .selector: selector
-        ]
-        let descriptor = font.fontDescriptor.addingAttributes([.featureSettings: [feature]])
+        let feature: [UIFontDescriptor.FeatureKey: Int] = [.type: type, .selector: selector]
+        let current = font.fontDescriptor.object(forKey: .featureSettings) as? [[UIFontDescriptor.FeatureKey: Int]] ?? []
+        let descriptor = font.fontDescriptor.addingAttributes([.featureSettings: current + [feature]])
         return UIFont(descriptor: descriptor, size: font.pointSize)
         #endif
     }

@@ -1,5 +1,11 @@
 # RelayMark Git and Swift release notes
 
+## Unreleased: long-form and reference text
+
+- `spec/relaymark/reading/README.md` says how a document carries verses, poetry, notes, small capitals and red letters. Verse numbers, poetry and notes use existing constructs. New: the attribute-free inline marks `small_caps` and `red_letter`, and the document annotation type `passage`. New engine job `reading_outline`, with shared cases in JavaScript, Rust, Swift and Elixir.
+- The editor schema hash changes, so every client updates together, the engine artifact is rebuilt, and hosts restamp stored documents.
+- Swift: `RelayMarkReadingView`, a read-only view with `RelayMarkReadingSettings` (text size, typeface, line spacing, and the palettes System, Paper, Sepia and Night), `RelayMarkReadingInsets`, and `RelayMarkReadingPosition`, which goes to a passage or anchor and reports the passage at the top. VoiceOver stops at each passage. The shared palette colours are in `spec/relaymark/reading/palettes-v1.json`.
+
 ## Unreleased: anchors for ink and comments
 
 - One anchor contract for ink and comments (`spec/relaymark/annotations/README.md`): a Yjs range, block offsets and a text quote. An anchor resolves to `attached`, `changed` or `detached`; it notices *Jane* becoming *June* or *Janet* and never moves to a similar word by itself. New engine jobs `anchor_blocks`, `capture_anchor`, `resolve_anchor`, `order_annotations` and `place_drawing`, with shared cases in JavaScript, Rust, Swift and Elixir. The engine artifact must be rebuilt.

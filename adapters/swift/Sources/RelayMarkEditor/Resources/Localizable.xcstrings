@@ -194,6 +194,39 @@
         }
       }
     },
+    "Note %@" : {
+      "comment" : "VoiceOver action that opens a note; the placeholder is the letter or number that calls it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注 %@"
+          }
+        }
+      }
+    },
+    "Passages" : {
+      "comment" : "VoiceOver rotor that steps through verses or other numbered passages.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節"
+          }
+        }
+      }
+    },
+    "Red letter" : {
+      "comment" : "Spoken with words an edition prints in red, such as the words of Jesus.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "赤字"
+          }
+        }
+      }
+    },
     "Reference %@" : {
       "comment" : "VoiceOver label of an inline reference chip; the placeholder is the referenced item's title.",
       "localizations" : {

@@ -129,6 +129,8 @@ presentation is intentionally smaller than the web editor:
   after typing because the system drops zero-length paragraph list attributes.
 - Subscript/superscript request the font's native vertical-position features.
   Missing glyph forms stay plain; no baseline offsets or font-size arithmetic.
+- `small_caps` requests the font's own small capitals in the same way; the letters
+  keep their case. `red_letter` is a colour plus a name for VoiceOver.
 - Callouts/questions use native background attributes, without custom borders or
   fragment padding. Inline atoms use system-measured SwiftUI attachment labels.
 - Tables preserve the complete tree, spans, widths and embedded payloads, with a
@@ -195,3 +197,20 @@ keeping our document model rather than its Markdown storage:
   UI.
 - Standard view-coordinate conversion remains valid integration; custom overlay
   geometry and placement are superseded by the November 13 rule.
+
+## The reading view
+
+`RelayMarkReadingView` shows published long-form text
+([rules](../spec/relaymark/reading/README.md)). It shares the prose rendering
+(`NativeProseCodec`) with the editor and nothing else: no session, replica,
+commands or folding. `RelayMarkReadingText` owns the mapping between passages,
+offsets and TextKit geometry for both platforms; the AppKit and UIKit text views
+only scroll, report layout and speak to VoiceOver.
+
+- Reading settings become fonts, paragraph styles and colours before TextKit sees
+  the text. A stanza's line breaks become paragraph breaks of the same length, so
+  each poetic line hangs through its own paragraph style. Offsets do not change.
+- A place is a character, never a scroll offset. New text, a new width and new
+  settings lay the text out again and bring the same words back to the top.
+- On iOS and visionOS each passage is one VoiceOver element, framed by TextKit's
+  segments. On macOS the text stays a native text area with a Passages rotor.

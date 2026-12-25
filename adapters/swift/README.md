@@ -59,6 +59,31 @@ published Swift package and the focused adapter-development entry point.
 This package is intentionally product-neutral. It does not execute Relay actions
 or know about app UI, persistence, routes, local caches, or action queues.
 
+### Reading long-form text
+
+`RelayMarkReadingView` is the public read-only view for scripture and other
+reference text. It needs no collaborative document.
+
+```swift
+let text = try RelayMarkReadingDocument(json, source: .edition(id: "psalm-23", revision: "1"))
+@State var settings = RelayMarkReadingSettings(textSize: .large, palette: .sepia)  // Codable
+@State var position = RelayMarkReadingPosition()
+
+RelayMarkReadingView(text, settings: settings, position: position) { link in
+    guard case .note(let note, let frame) = link else { return false }
+    show(note, at: frame)
+    return true
+}
+
+position.scroll(to: "PSA.23.3")       // a passage's name
+position.top?.label                   // the passage at the top of the text
+try text.anchor(for: passage)         // the anchor ink and comments use
+```
+
+Settings belong to the reader, never to the document. See
+[Long-form and reference text](../../spec/relaymark/reading/README.md) for how a
+document carries verses, poetry, notes, small capitals and red letters.
+
 ### Scratch replica completeness
 
 `RelayMarkCollaborationDocument.integrationStatus()` exposes unresolved structure
