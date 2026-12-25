@@ -1,0 +1,107 @@
+{
+  "description": "Small capitals and red-letter words in every runtime. Rendering marks them with data-small-caps and data-red-letter; canonical text and Markdown keep only the words.",
+  "ast": {
+    "type": "relaymark.document",
+    "blocks": [
+      {
+        "id": "be3d11da4dd6e45b48328df9a80ad217a",
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "The "
+          },
+          {
+            "type": "small_caps",
+            "content": [
+              {
+                "type": "text",
+                "text": "Lord"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " said, "
+          },
+          {
+            "type": "strong",
+            "content": [
+              {
+                "type": "red_letter",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Follow me"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "red_letter",
+            "content": [
+              {
+                "type": "text",
+                "text": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "prosemirror": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "attrs": {
+          "relaymarkId": "be3d11da4dd6e45b48328df9a80ad217a"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "The "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "small_caps"
+              }
+            ],
+            "text": "Lord"
+          },
+          {
+            "type": "text",
+            "text": " said, "
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "bold"
+              },
+              {
+                "type": "red_letter"
+              }
+            ],
+            "text": "Follow me"
+          },
+          {
+            "type": "text",
+            "marks": [
+              {
+                "type": "red_letter"
+              }
+            ],
+            "text": "."
+          }
+        ]
+      }
+    ]
+  },
+  "html": "<p>The <span data-small-caps=\"\">Lord</span> said, <strong><span data-red-letter=\"\">Follow me</span></strong><span data-red-letter=\"\">.</span></p>",
+  "markdown": "The Lord said, **Follow me**.\n"
+}

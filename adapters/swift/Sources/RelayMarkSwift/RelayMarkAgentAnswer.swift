@@ -105,6 +105,7 @@ public enum RelayMarkAgentAnswerValidator {
     ]
     private static let portableAnnotationTypes: Set<String> = [
         "agent_suggestion",
+        "passage",
         "redaction",
         "source_grounding",
         "review_decision"
@@ -1061,6 +1062,8 @@ public enum RelayMarkAgentAnswerValidator {
             "highlight",
             "superscript",
             "subscript",
+            "small_caps",
+            "red_letter",
             "code_span"
         ]
 

@@ -36,6 +36,14 @@ defmodule RelayMark.Anchor do
   @spec order(map()) :: {:ok, map()} | {:error, String.t()}
   def order(input), do: Engine.json("order_annotations", input)
 
+  @doc """
+  The `passages` and `notes` of long-form and reference text, in reading order
+  (`spec/relaymark/reading/README.md`). A passage's first and last ranges are
+  the `start` and `end` that `capture/1` takes.
+  """
+  @spec reading_outline(map()) :: {:ok, map()} | {:error, String.t()}
+  def reading_outline(document), do: Engine.json("reading_outline", document)
+
   @doc "Validates an anchor against its JSON Schema."
   @spec validate(term()) :: :ok | {:error, [Diagnostic.t()]}
   def validate(anchor), do: Schema.validate(anchor, :anchor)

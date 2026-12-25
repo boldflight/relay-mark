@@ -1,11 +1,12 @@
 /** Canonical text-run mapping. Each mark wraps exactly one child, in schema order. */
 import { safeLinkHref, linkAttributes, linkProperties, validateLinkAttributes } from './document-links.js';
 import { mapAtom, unmapAtom } from './document-atoms.js';
-export const textMarkNames = ["link", "bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript", "ai_authored"];
+export const textMarkNames = ["link", "bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript", "small_caps", "red_letter", "ai_authored"];
 const markTypes = textMarkNames;
 const inlineTypes = { link: "link", bold: "strong", code: "code_span",
   italic: "emphasis", strike: "strikethrough", underline: "underline",
-  highlight: "highlight", superscript: "superscript", subscript: "subscript", ai_authored: "ai_authored" };
+  highlight: "highlight", superscript: "superscript", subscript: "subscript",
+  small_caps: "small_caps", red_letter: "red_letter", ai_authored: "ai_authored" };
 const pmTypes = Object.fromEntries(Object.entries(inlineTypes).map(([pm, ast]) => [ast, pm]));
 
 function object(value, label) {

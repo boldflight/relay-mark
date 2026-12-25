@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::registry::directive_for_type;
 
-const INLINE_TYPES: [&str; 13] = [
+const INLINE_TYPES: [&str; 15] = [
     "text",
     "hard_break",
     "soft_break",
@@ -16,6 +16,8 @@ const INLINE_TYPES: [&str; 13] = [
     "highlight",
     "superscript",
     "subscript",
+    "small_caps",
+    "red_letter",
     "ai_authored",
     "code_span",
 ];

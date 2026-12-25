@@ -64,6 +64,10 @@
       "cases": "../annotations/anchors-v1.json"
     },
     {
+      "id": "long-form",
+      "cases": "../reading/long-form-v1.json"
+    },
+    {
       "id": "annotation-schemas",
       "cases": "../annotations/schemas-v1.json"
     },

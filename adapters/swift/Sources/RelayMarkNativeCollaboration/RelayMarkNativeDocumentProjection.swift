@@ -287,15 +287,15 @@ public enum RelayMarkNativeDocumentProjection {
     }
 
     /// TipTap's mark rank is link, bold, code, italic, strike, underline,
-    /// highlight, superscript, subscript, ai_authored. Code excludes all other marks.
+    /// highlight, superscript, subscript, small_caps, red_letter, ai_authored. Code excludes all other marks.
     /// Portable wrappers follow that outer-to-inner rank so the
     /// inverse can restore one exact normalized ProseMirror text run.
     private static func markedText(_ text: String, attributes raw: Any?) throws -> [String: Any] {
         let attrs = try object(raw ?? [String: Any](),
                                keys: ["link", "bold", "code", "italic", "strike", "underline",
-                                      "highlight", "superscript", "subscript", "ai_authored"])
+                                      "highlight", "superscript", "subscript", "small_caps", "red_letter", "ai_authored"])
         try require(attrs["code"] == nil || attrs.count == 1, "code mark combination")
-        for key in ["bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript"]
+        for key in ["bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript", "small_caps", "red_letter"]
             where attrs[key] != nil {
             try require(try object(attrs[key]!, keys: []).isEmpty, "mark attributes")
         }
@@ -307,7 +307,7 @@ public enum RelayMarkNativeDocumentProjection {
             }
             result = ["type": "ai_authored", "run_id": id, "content": [result]]
         }
-        for key in ["subscript", "superscript", "highlight", "underline", "strike", "italic", "code", "bold", "link"]
+        for key in ["red_letter", "small_caps", "subscript", "superscript", "highlight", "underline", "strike", "italic", "code", "bold", "link"]
             where attrs[key] != nil {
             let type: String
             switch key {
@@ -315,7 +315,7 @@ public enum RelayMarkNativeDocumentProjection {
             case "italic": type = "emphasis"
             case "code": type = "code_span"
             case "bold": type = "strong"
-            case "underline", "highlight", "superscript", "subscript": type = key
+            case "underline", "highlight", "superscript", "subscript", "small_caps", "red_letter": type = key
             default: type = "link"
             }
             var wrapper: [String: Any] = ["type": type, "content": [result]]

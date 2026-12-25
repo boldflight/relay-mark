@@ -40,4 +40,7 @@ await build({ entryPoints: ['src/settings-rebase.js'], bundle: true, format: 'es
 // the shared sibling modules, so the browser loads one copy of each.
 await build({ entryPoints: ['src/anchors.js'], bundle: true, format: 'esm', platform: 'browser', target: 'es2023', external: ['./document-adapter.js', './editor-schema.js'], minify: true, legalComments: 'inline', outfile: 'adapters/elixir/priv/collaboration/anchors.js' })
 
+// The passages and notes of long-form text (spec/relaymark/reading/README.md), beside its anchors.
+await build({ entryPoints: ['src/reading-outline.js'], bundle: true, format: 'esm', platform: 'browser', target: 'es2023', external: ['./anchors.js', './document-adapter.js'], minify: true, legalComments: 'inline', outfile: 'adapters/elixir/priv/collaboration/reading-outline.js' })
+
 await build({ entryPoints: ['src/document-url.js'], bundle: true, format: 'esm', platform: 'browser', target: 'es2023', minify: true, legalComments: 'inline', outfile: 'adapters/elixir/priv/collaboration/document-url.js' })

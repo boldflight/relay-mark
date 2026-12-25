@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Inline marks `small_caps` and `red_letter`, the document annotation type
+  `passage`, `RelayMark.Anchor.reading_outline/1`, and
+  `priv/collaboration/reading-outline.js` for the browser. The editor schema
+  hash changes.
+
 - `RelayMark.Anchor`: anchors for ink and comments (`blocks/1`, `capture/1`,
   `resolve/1`, `order/1`, `validate/1`, `validate_annotation/1`), their JSON
   Schemas, and `priv/collaboration/anchors.js` for the browser.

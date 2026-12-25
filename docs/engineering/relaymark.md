@@ -274,9 +274,10 @@ marked words through edits and says plainly when the words changed:
 [Anchors, ink and comments](../../spec/relaymark/annotations/README.md).
 
 The document's own `annotations` list holds facts about the shared text that
-every reader may see: `agent_suggestion`, `redaction`, `source_grounding` and
-`review_decision`. Each names a `block_id` with an optional `start`, `end` and
-`quote`.
+every reader may see: `agent_suggestion`, `passage`, `redaction`,
+`source_grounding` and `review_decision`. Each names a `block_id` with an optional `start`, `end` and
+`quote`. A `passage` names a verse, clause or chapter; see
+[Long-form and reference text](../../spec/relaymark/reading/README.md).
 
 ## Validation
 

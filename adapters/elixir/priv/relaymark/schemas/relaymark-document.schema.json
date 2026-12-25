@@ -66,7 +66,7 @@
       "type": "string",
       "anyOf": [
         {
-          "enum": ["text", "hard_break", "soft_break", "link", "emphasis", "strong", "strikethrough", "code_span", "underline", "highlight", "superscript", "subscript", "ai_authored"]
+          "enum": ["text", "hard_break", "soft_break", "link", "emphasis", "strong", "strikethrough", "code_span", "underline", "highlight", "superscript", "subscript", "small_caps", "red_letter", "ai_authored"]
         },
         {
           "pattern": "^relay\\.[a-z][a-z0-9_]*_ref$",
@@ -248,7 +248,7 @@
         },
         "type": {
           "type": "string",
-          "pattern": "^(agent_suggestion|redaction|source_grounding|review_decision)$"
+          "pattern": "^(agent_suggestion|passage|redaction|source_grounding|review_decision)$"
         },
         "anchor": {
           "$ref": "#/$defs/anchor"

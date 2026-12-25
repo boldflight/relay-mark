@@ -1,0 +1,22 @@
+{
+  "fixture_version": 1,
+  "description": "Reading palettes. Every colour is sRGB and reaches a 4.5:1 contrast ratio on its background. `system` names no background or text: they are the host's own. `night` is dark in either appearance.",
+  "palettes": {
+    "system": {
+      "light": { "red_letter": "#B91C1C" },
+      "dark": { "red_letter": "#FF8A80" }
+    },
+    "paper": {
+      "light": { "background": "#FCFCFB", "text": "#1C1917", "secondary": "#57534E", "link": "#1D4ED8", "red_letter": "#B91C1C" },
+      "dark": { "background": "#19191B", "text": "#E9E9EB", "secondary": "#A9A9AB", "link": "#8AB4F8", "red_letter": "#FF8A80" }
+    },
+    "sepia": {
+      "light": { "background": "#F4E6C4", "text": "#382616", "secondary": "#6E4F2B", "link": "#1F4E8C", "red_letter": "#A11B1B" },
+      "dark": { "background": "#291F13", "text": "#F2E0B8", "secondary": "#C2A87D", "link": "#9CC3F5", "red_letter": "#FF9A8A" }
+    },
+    "night": {
+      "light": { "background": "#0E1013", "text": "#EDF0F5", "secondary": "#B0B8C4", "link": "#8AB4F8", "red_letter": "#FF8A80" },
+      "dark": { "background": "#0E1013", "text": "#EDF0F5", "secondary": "#B0B8C4", "link": "#8AB4F8", "red_letter": "#FF8A80" }
+    }
+  }
+}

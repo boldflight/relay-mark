@@ -47,9 +47,9 @@ defmodule RelayMark.DocumentXML do
   def inventory_types do
     %{
       nodes:
-        ~w(ai_authored code code_span emphasis hard_break heading highlight horizontal_rule image link list list_item paragraph quote relay.action_row relay.agent_suggestion relay.callout relay.callout_title relay.claim relay.comparison relay.data_view relay.entity_ref relay.entity_reference relay.evidence_ref relay.file_ref relay.form_option relay.form_question relay.layout relay.note_ref relay.paper_control relay.property_sheet relay.source_bundle relay.tag_ref relay.transcript_segment relay.url_ref relay.video_embed strikethrough strong subscript superscript table table_cell table_row task_item task_list text underline),
+        ~w(ai_authored code code_span emphasis hard_break heading highlight horizontal_rule image link list list_item paragraph quote red_letter relay.action_row relay.agent_suggestion relay.callout relay.callout_title relay.claim relay.comparison relay.data_view relay.entity_ref relay.entity_reference relay.evidence_ref relay.file_ref relay.form_option relay.form_question relay.layout relay.note_ref relay.paper_control relay.property_sheet relay.source_bundle relay.tag_ref relay.transcript_segment relay.url_ref relay.video_embed small_caps strikethrough strong subscript superscript table table_cell table_row task_item task_list text underline),
       marks:
-        ~w(ai_authored code_span emphasis highlight link strikethrough strong subscript superscript underline),
+        ~w(ai_authored code_span emphasis highlight link red_letter small_caps strikethrough strong subscript superscript underline),
       question_types:
         ~w(calculated_field checkboxes date dropdown email entity_ref file file_upload hidden_field lightning_payment linear_scale long_text multi_select multiple_choice number payment payment_block phone short_text single_select slot_picker video_question video_response)
     }

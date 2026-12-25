@@ -34,8 +34,9 @@ struct RelayMarkEditorCommandTests {
         let schema = try #require(try JSONSerialization.jsonObject(
             with: Data(contentsOf: root.appending(path: "spec/relaymark/editor-schema.json"))) as? [String: Any])
         let marks = try #require(schema["marks"] as? [[String: Any]]).compactMap { $0["name"] as? String }
-        // A link is edited in its own sheet; AI authorship is provenance, never a command.
-        let expected = Set(marks.filter { !["link", "ai_authored"].contains($0) }.map { "editor.mark.\($0)" })
+        // A link is edited in its own sheet; AI authorship is provenance, never a command;
+        // small capitals and red letters belong to published editions.
+        let expected = Set(marks.filter { !["link", "small_caps", "red_letter", "ai_authored"].contains($0) }.map { "editor.mark.\($0)" })
         #expect(Set(RelayMarkEditorCommand.commands(in: .mark).map(\.id)) == expected)
     }
 

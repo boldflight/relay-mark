@@ -1894,7 +1894,7 @@ pub fn inline_markdown(nodes: &[Value]) -> Result<String> {
                 let fence = "`".repeat(longest_ticks(text) + 1);
                 out.push_str(&format!("{fence}{text}{fence}"));
             }
-            "ai_authored" => out.push_str(&inline_markdown(children())?),
+            "small_caps" | "red_letter" | "ai_authored" => out.push_str(&inline_markdown(children())?),
             _ => {
                 let delimiter = match kind {
                     "strong" => "**",

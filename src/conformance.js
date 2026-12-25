@@ -12,6 +12,7 @@ import { encodeDocumentAttributes, decodeDocumentAttributes } from "./content-ed
 import { admitDescriptor } from "./descriptor.js";
 import { taskDrafts, taskDraftArm, taskDraftBoundary } from "./task-drafts.js";
 import { anchorBlocks, captureAnchor, orderAnnotations, placeDrawing, resolveAnchor } from "./anchors.js";
+import { readingOutline } from "./reading-outline.js";
 import { settingsRebase } from "./settings-rebase.js";
 
 const schemaDirectory = fileURLToPath(new URL("../spec/relaymark/schemas/", import.meta.url));
@@ -34,7 +35,8 @@ const editorJobs = {
   capture_anchor: captureAnchor,
   resolve_anchor: resolveAnchor,
   order_annotations: orderAnnotations,
-  place_drawing: placeDrawing
+  place_drawing: placeDrawing,
+  reading_outline: readingOutline
 };
 
 export function runConformanceSuite(path) {

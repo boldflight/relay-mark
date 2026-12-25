@@ -20,11 +20,13 @@ additive `strikethrough`, `underline`, `highlight`, `superscript`, and
 | `highlight` | `highlight` |
 | `superscript` | `superscript` |
 | `subscript` | `subscript` |
+| `small_caps` | `small_caps` |
+| `red_letter` | `red_letter` |
 
 Each wrapper has exactly one `content` child. The canonical outer-to-inner
 order follows the installed TipTap schema: link, strong, code span, emphasis,
-strikethrough, underline, highlight, superscript, subscript. Code span excludes
-all other marks. The four additional marks have no portable attributes; a
+strikethrough, underline, highlight, superscript, subscript, small capitals, red
+letter. Code span excludes all other marks. The six additional marks have no portable attributes; a
 colored highlight or another custom mark attribute is rejected. Unmarked text is an inline
 `text` node, while a `hardBreak` is a separate `hard_break` sibling. The mapper
 does not flatten or silently drop an unknown mark, attribute, or wrapper.

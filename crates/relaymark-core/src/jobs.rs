@@ -168,6 +168,7 @@ fn dispatch(job: &str, input: &[u8], options: &[u8]) -> Answer {
         "resolve_anchor" => engine(rm::anchor::resolve(&json(input)?), value_out),
         "order_annotations" => engine(rm::anchor::order(&json(input)?), value_out),
         "place_drawing" => engine(rm::anchor::place_drawing(&json(input)?), value_out),
+        "reading_outline" => engine(rm::reading_outline(&document(input)?), value_out),
         "contract" => Ok(value_out(rm::contract())),
         other => Err(format!("Unknown RelayMark job {other}")),
     }

@@ -80,6 +80,8 @@ fn render(node: &Value, path: &[usize], headings: &HashMap<String, String>) -> R
                     tag("a", &pairs, &text)
                 }
                 "ai_authored" => tag("span", &[("data-ai-authored", Value::String(String::new())), ("data-run-id", mark["attrs"]["run_id"].clone())], &text),
+                "small_caps" => tag("span", &[("data-small-caps", Value::String(String::new()))], &text),
+                "red_letter" => tag("span", &[("data-red-letter", Value::String(String::new()))], &text),
                 name => {
                     let element = match name {
                         "bold" => "strong",

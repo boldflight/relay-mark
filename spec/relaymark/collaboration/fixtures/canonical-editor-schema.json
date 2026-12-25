@@ -919,7 +919,9 @@
         "underline",
         "highlight",
         "superscript",
-        "subscript"
+        "subscript",
+        "small_caps",
+        "red_letter"
       ],
       "code": true
     },
@@ -957,6 +959,18 @@
       "name": "subscript",
       "excludes": [
         "subscript"
+      ]
+    },
+    {
+      "name": "small_caps",
+      "excludes": [
+        "small_caps"
+      ]
+    },
+    {
+      "name": "red_letter",
+      "excludes": [
+        "red_letter"
       ]
     },
     {

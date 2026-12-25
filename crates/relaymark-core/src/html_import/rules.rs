@@ -561,6 +561,20 @@ pub fn mark_defs() -> &'static [MarkDef] {
         .map(|(name, tag)| MarkDef { name, tag, matches: selector(tag, &[], &[]), allowed: Vec::new(), attrs: |_, _| Ok(Map::new()) })
         .collect();
         marks.push(MarkDef {
+            name: "small_caps",
+            tag: "span",
+            matches: selector("span", &[("data-small-caps", None)], &[]),
+            allowed: vec!["data-small-caps"],
+            attrs: |_, _| Ok(Map::new()),
+        });
+        marks.push(MarkDef {
+            name: "red_letter",
+            tag: "span",
+            matches: selector("span", &[("data-red-letter", None)], &[]),
+            allowed: vec!["data-red-letter"],
+            attrs: |_, _| Ok(Map::new()),
+        });
+        marks.push(MarkDef {
             name: "ai_authored",
             tag: "span",
             matches: selector("span", &[("data-ai-authored", None)], &[]),

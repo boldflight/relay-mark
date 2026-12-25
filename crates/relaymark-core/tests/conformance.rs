@@ -109,7 +109,7 @@ fn conformance_suite() {
         }
     }
     assert!(failures.is_empty(), "{} of {} suite fixtures failed:\n{}", failures.len(), fixtures.len(), failures.join("\n"));
-    assert_eq!(fixtures.len(), 26, "suite size changed; update the report");
+    assert_eq!(fixtures.len(), 27, "suite size changed; update the report");
 }
 
 /// A `cases` fixture: editor rules run by job name, as Swift and the Elixir
@@ -208,10 +208,16 @@ fn check_collaboration_fixture(name: &str) {
         return;
     }
     match name {
-        "ai-authored-mark.json" => {
+        "ai-authored-mark.json" | "reading-marks.json" => {
             round_trip(&f["prosemirror"], &f["ast"], name);
             assert_eq!(text(rm::render_html(&f["ast"])), f["html"].as_str().unwrap_or_default(), "{name}: HTML");
             assert_eq!(text(rm::project_markdown(&f["ast"])), f["markdown"].as_str().unwrap_or_default(), "{name}: Markdown");
+            if name == "reading-marks.json" {
+                let options = json!({"namespace": "reading"});
+                let pasted = rm::jobs::run("import_html", f["html"].as_str().unwrap_or_default().as_bytes(), options.to_string().as_bytes()).expect("HTML import");
+                let pasted: Value = serde_json::from_slice(&pasted).expect("import JSON");
+                same(&pasted["document"]["blocks"][0]["content"], &f["ast"]["blocks"][0]["content"], name);
+            }
         }
         "inline-atoms-v3-draft.json" => {
             let ast = ok(rm::prosemirror_to_document(&f["normalized"]));

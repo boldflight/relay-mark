@@ -12,6 +12,8 @@ const commonMarkInlineTypes = new Set([
   "highlight",
   "superscript",
   "subscript",
+  "small_caps",
+  "red_letter",
   "ai_authored",
   "code_span"
 ]);

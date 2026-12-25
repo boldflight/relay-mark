@@ -11,7 +11,7 @@ use crate::json::{self, Map};
 use crate::links::{link_attributes, link_properties, safe_link_href, validate_link_attributes};
 
 /// Editor text marks in rank order.
-pub const TEXT_MARKS: [&str; 10] = ["link", "bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript", "ai_authored"];
+pub const TEXT_MARKS: [&str; 12] = ["link", "bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript", "small_caps", "red_letter", "ai_authored"];
 
 /// The AST wrapper type for each editor mark.
 pub fn ast_type_for_mark(mark: &str) -> Option<&'static str> {
@@ -25,6 +25,8 @@ pub fn ast_type_for_mark(mark: &str) -> Option<&'static str> {
         "highlight" => "highlight",
         "superscript" => "superscript",
         "subscript" => "subscript",
+        "small_caps" => "small_caps",
+        "red_letter" => "red_letter",
         "ai_authored" => "ai_authored",
         _ => return None,
     })

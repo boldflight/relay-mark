@@ -46,6 +46,7 @@ mod migrate;
 mod node_kind;
 #[allow(dead_code)]
 mod pm;
+mod reading;
 mod registry;
 mod schema;
 mod snapshot;
@@ -366,6 +367,12 @@ pub mod edit {
     pub fn prepare_write(before: &Value, steps: &Value, after: &Value) -> Result<Value> {
         crate::content_edit::prepare_content_edit_write(before, steps, after)
     }
+}
+
+/// The passages and notes of long-form and reference text, in reading order
+/// (`spec/relaymark/reading/README.md`).
+pub fn reading_outline(document: &Value) -> Result<Value> {
+    reading::outline(document)
 }
 
 /// Anchors for ink and comments, and where their marks read and draw

@@ -280,7 +280,7 @@ final class RelayMarkNativeDocumentProjectionTests: XCTestCase {
         XCTAssertTrue(offered.contains([.highlight]))
         XCTAssertTrue(offered.contains([.superscript]))
         XCTAssertTrue(offered.contains([.subscript]))
-        XCTAssertTrue(offered.contains(Set(RelayMarkOfferedMark.allCases)))
+        XCTAssertTrue(offered.contains([.underline, .highlight, .superscript, .subscript]))
         let reopened = RelayMarkNativeDocument()
         try reopened.applyUpdate(try native.encodeUpdate())
         XCTAssertEqual(try RelayMarkNativeDocumentProjection.project(document: reopened), expected)

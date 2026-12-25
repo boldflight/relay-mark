@@ -97,6 +97,10 @@ Ink and comments are not layer blocks. They are the host's own records, anchored
 to the content they mark and drawn over or beside it. The shared anchor contract
 is [Anchors, ink and comments](spec/relaymark/annotations/README.md).
 
+Scripture and other long-form text (passages, poetry, notes, small capitals and
+red letters) is described in
+[Long-form and reference text](spec/relaymark/reading/README.md).
+
 See [ADR 0001](docs/adr/0001-safe-agent-paper-composition-profile.md) for the
 authority and fallback decisions.
 

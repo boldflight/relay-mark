@@ -370,7 +370,7 @@
         {
           "instance_path": "/annotations/0/type",
           "schema_path": "#/$defs/annotation/properties/type",
-          "message": "must match pattern ^(agent_suggestion|redaction|source_grounding|review_decision)$"
+          "message": "must match pattern ^(agent_suggestion|passage|redaction|source_grounding|review_decision)$"
         }
       ]
     }

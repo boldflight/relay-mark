@@ -5,6 +5,7 @@ import Foundation
 /// baseline offsets as document source.
 public enum RelayMarkOfferedMark: String, CaseIterable, Codable, Hashable, Sendable {
     case underline, highlight, superscript, `subscript`
+    case smallCaps = "small_caps", redLetter = "red_letter"
 }
 
 public struct RelayMarkOfferedMarksAttribute: AttributedStringKey {
