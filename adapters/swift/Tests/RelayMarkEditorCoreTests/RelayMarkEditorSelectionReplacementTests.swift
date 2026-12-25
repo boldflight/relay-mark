@@ -195,6 +195,28 @@ struct RelayMarkEditorSelectionReplacementTests {
         #expect(try document.snapshot() == before)
     }
 
+    @Test("A host link replaces its exact run atomically and never consumes neighboring text")
+    func capturedRun() throws {
+        for typed in [true, false] {
+            let (document, _) = try seededDocument()
+            var saved = 0
+            let editor = try RelayMarkEditorSession(document: document, persist: { _ in saved += 1 })
+            let original = String(editor.text.characters)
+            let range = (original as NSString).range(of: "Quote")
+            editor.setNativeSelection(typed ? NSRange(location: NSMaxRange(range), length: 0) : range)
+            let edit = try editor.prepareEntityReferenceInsertion(replacing: range)
+            #expect(editor.isCurrent(edit))
+            #expect(saved == 0)
+            editor.insertEntityReference(id: "66666666-7777-4888-8999-aaaaaaaaaaaa",
+                                         label: typed ? "Name" : "Quote", using: edit, appendSpace: false)
+            #expect(saved == 1)
+            #expect(!editor.isCurrent(edit))
+            #expect(String(editor.text.characters).contains(typed ? "Name five" : "Quote five"))
+            editor.undo()
+            #expect(String(editor.text.characters) == original)
+        }
+    }
+
     private func seededDocument() throws -> (RelayMarkNativeDocument, Data) {
         let url = try #require(Bundle.module.url(forResource: "native-selection-v3",
                                                  withExtension: "json", subdirectory: "Fixtures"))

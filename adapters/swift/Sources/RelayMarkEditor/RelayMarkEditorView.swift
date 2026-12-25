@@ -264,7 +264,7 @@ public struct RelayMarkEditorView: NSViewRepresentable {
         /// Section links lead the context menu; the paper's Format commands follow the system's items.
         func textView(_ textView: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
             guard let view = textView as? CollaborationTextView, !view.retired else { return menu }
-            let entries = view.sectionMenuEntries(link: services.sectionLink)
+            let entries = view.menuEntries(services: services)
             if !entries.isEmpty {
                 menu.insertItem(.separator(), at: 0)
                 for entry in entries.reversed() { menu.insertItem(RelayMenuAction.item(entry.title, entry.run), at: 0) }
@@ -356,6 +356,7 @@ public struct RelayMarkEditorView: NSViewRepresentable {
     }
     func configure(_ services: RelayMarkEditorServices) {
         guard let view = textView else { return }
+        services.caretAnchor?.container = self
         view.editorLayout = services.layout
         configureLayout()
         scrollView?.contentInsets.bottom = services.bottomContentInset ?? 0
@@ -1157,9 +1158,9 @@ public struct RelayMarkEditorView: UIViewRepresentable {
                       suggestedActions: [UIMenuElement]) -> UIMenu? {
             guard let view = textView as? CollaborationTextView, !view.retired else { return nil }
             var children = suggestedActions
-            let entries = view.sectionMenuEntries(link: services.sectionLink)
+            let entries = view.menuEntries(services: services)
             if !entries.isEmpty {
-                children.append(UIMenu(options: .displayInline, children: entries.map { entry in UIAction(title: entry.title) { _ in entry.run() } }))
+                children.insert(UIMenu(options: .displayInline, children: entries.map { entry in UIAction(title: entry.title) { _ in entry.run() } }), at: 0)
             }
             // The paper's Format commands follow the system's edit menu items.
             if view.editingSession === session, session.isEditable {
@@ -1421,6 +1422,7 @@ public final class CollaborationTextContainer: UIView {
     }
     func configure(_ services: RelayMarkEditorServices) {
         guard let view = textView else { return }
+        services.caretAnchor?.container = self
         view.editorLayout = services.layout
         view.isScrollEnabled = services.layout == .viewport
         if services.layout == .content, view.contentOffset != .zero { view.setContentOffset(.zero, animated: false) }
@@ -2076,6 +2078,18 @@ extension RelayPaperTextView {
         return editingSession?.sections.first { $0.heading.location == paper }?.id
     }
 
+    func menuEntries(services: RelayMarkEditorServices) -> [(title: String, run: () -> Void)] {
+        let selection = paperSelection
+        var entries = sectionMenuEntries(link: services.sectionLink)
+        if viewSelections.count == 1, selection.length > 0, editingSession?.nativeSelection == selection,
+           let actions = services.selectionMenu?(selection) {
+            entries += actions.map { action in
+                (action.name, { _ = action.perform(selection) })
+            }
+        }
+        return entries
+    }
+
     /// The heading menu's entries for the section at the caret: fold or unfold it,
     /// and copy its link when the host gives sections links.
     func sectionMenuEntries(link: ((String) -> URL?)?) -> [(title: String, run: () -> Void)] {
@@ -2108,4 +2122,23 @@ final class RelayTaskItemRun: NSObject {
         return entityID == other.entityID && checked == other.checked
     }
     override var hash: Int { (entityID?.hashValue ?? 0) ^ checked.hashValue }
+}
+
+/// Reads from this editor only, even when the host has several documents open.
+@MainActor public final class RelayMarkCaretAnchor {
+    fileprivate weak var container: CollaborationTextContainer?
+    public init() {}
+
+    public var rect: CGRect? {
+        guard let container, let view = container.textView, !view.retired else { return nil }
+        #if os(macOS)
+        guard let window = view.window, window.firstResponder === view else { return nil }
+        let screen = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+        guard screen != .zero else { return nil }
+        return container.convert(window.convertFromScreen(screen), from: nil)
+        #else
+        guard view.isFirstResponder, let position = view.selectedTextRange?.end else { return nil }
+        return view.convert(view.caretRect(for: position), to: container)
+        #endif
+    }
 }
