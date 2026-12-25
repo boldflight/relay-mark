@@ -12,7 +12,7 @@ there is no second Swift Markdown parser. Host apps resolve entity identities
 and choose their native editor and chip presentation.
 
 The package builds with the latest stable Xcode and its bundled Swift toolchain and supports macOS, iOS,
-and visionOS 27.0 or newer. Manifest models include generic inline-reference,
+and visionOS 27.2 or newer. Manifest models include generic inline-reference,
 versioned-evidence, action-proposal lifecycle, research-claim, and
 structured-comparison projections. The adapter validates and projects the
 portable `relaymark.agent_answer.v1` profile, applies Scripture evidence rules

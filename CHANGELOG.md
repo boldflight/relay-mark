@@ -7,6 +7,7 @@
 - Breaking: layer items beside the same block keep their order. A then B after a paragraph composed as paragraph, B, A.
 - Breaking: the document's `annotations` no longer admits the personal types `comment`, `private_note` and `highlight`. The editor schema hash is unchanged.
 - No drawing format is admitted yet.
+- Breaking: the Swift package needs macOS, iOS and visionOS 27.2.
 
 ## Elixir adapter 0.7.13
 

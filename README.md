@@ -192,7 +192,7 @@ distribution boundary for external or intentionally frozen consumers, which
 may use a compatible range and commit `Package.resolved`. The repository root
 is the only Swift package manifest and remains the focused adapter-development
 entry point. It requires the latest stable Xcode and its bundled Swift toolchain and supports macOS, iOS and
-visionOS 27.0 or newer, the floor the native editor's TextKit 2 needs. Local
+visionOS 27.2 or newer. Local
 and release builds use the same Xcode; there is no older-Xcode compatibility
 gate. GitHub Actions runs no Swift job: `swift test -Xswiftc -warnings-as-errors`
 run locally, with the latest stable Xcode, is the Swift check (no warnings ship), and Xcode Cloud builds the apps that use it.

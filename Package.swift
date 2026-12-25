@@ -17,9 +17,9 @@ let package = Package(
     name: "RelayMark",
     defaultLocalization: "en",
     platforms: [
-        .macOS("27.0"),
-        .iOS("27.0"),
-        .visionOS("27.0")
+        .macOS("27.2"),
+        .iOS("27.2"),
+        .visionOS("27.2")
     ],
     products: [
         .library(name: "RelayMarkSwift", targets: ["RelayMarkSwift"]),
