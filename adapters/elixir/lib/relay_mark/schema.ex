@@ -14,7 +14,13 @@ defmodule RelayMark.Schema do
        "Diagnostic does not conform to the RelayMark diagnostic schema."},
     layer_composition:
       {"relaymark-layer-composition.schema.json", "relaymark.layer_composition.schema.invalid",
-       "Layer composition does not conform to the RelayMark layer composition schema."}
+       "Layer composition does not conform to the RelayMark layer composition schema."},
+    anchor:
+      {"relaymark-anchor.schema.json", "relaymark.anchor.schema.invalid",
+       "Anchor does not conform to the RelayMark anchor schema."},
+    annotation:
+      {"relaymark-annotation.schema.json", "relaymark.annotation.schema.invalid",
+       "Annotation does not conform to the RelayMark annotation schema."}
   }
 
   def validate_document_schema(document), do: validate(document, :document)
@@ -24,7 +30,10 @@ defmodule RelayMark.Schema do
   def validate_layer_composition_schema(composition),
     do: validate(composition, :layer_composition)
 
-  @spec validate(term(), :document | :manifest | :diagnostic | :layer_composition) ::
+  @spec validate(
+          term(),
+          :document | :manifest | :diagnostic | :layer_composition | :anchor | :annotation
+        ) ::
           :ok | {:error, [RelayMark.Diagnostic.t()]}
   def validate(value, subject) do
     {schema, code, message} = Map.fetch!(@schemas, subject)

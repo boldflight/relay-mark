@@ -72,6 +72,8 @@ normalization.
 spec/relaymark/
   README.md
   schemas/
+    relaymark-anchor.schema.json
+    relaymark-annotation.schema.json
     relaymark-document.schema.json
     relaymark-conformance-suite.schema.json
     relaymark-diagnostic.schema.json
@@ -114,6 +116,12 @@ spec/relaymark/
     scripture-ask-answered.manifest.json
     scripture-ask-refused.ast.json
     scripture-ask-refused.manifest.json
+  annotations/
+    README.md
+    anchors-v1.json
+    anchors-yjs-v1.json
+    layer-order-v1.json
+    schemas-v1.json
   conformance/
     agent-answer-fixture-receipt.json
     suite.json
@@ -409,17 +417,41 @@ side effects.
 
 ### Portable layer composition
 
-`schemas/relaymark-layer-composition.schema.json` defines semantic layer roles
-and deterministic linear placement over contributions the host has already
-authorized. Roles are `authored`, `source`, `generated`, `discussion`, and
-`ink`. They describe provenance and composition, not storage or access.
+`schemas/relaymark-layer-composition.schema.json` orders blocks from several
+sources, each already authorized by the host, into one linear reading order.
+Roles are `authored`, `source`, `generated`, `discussion`, and `ink`. They
+describe where a block came from, not how it is stored or who may read it.
 
-Items may target a stable block anchor `before` or `after`, or an approved
-slot. Missing-anchor state is `absent`, `stale`, or `undisclosed`; fallback is
-one of `append_to_layer`, `omit`, or `unresolved`. An undisclosed target MUST
-not appear in diagnostics. The composer authorizes nothing, never creates a
-z-stack, and never serializes the composed result back as authored source.
-Source mode edits one selected textual layer.
+An item without a placement, or in an approved `slot`, reads in its layer. The
+host resolves slots before composing. An item placed `before` or `after` a block
+reads directly beside it:
+
+- Contributions are ordered once: layers by `rank` then `id`, then items by
+  `rank` then `id`.
+- Items beside the same block keep that order on both sides. A then B, both
+  after a paragraph, read paragraph, A, B.
+- An item attached to another item stays with it. The target may come from any
+  layer, earlier or later.
+- Items attached only to each other have no place, as if the target were absent.
+
+Missing-anchor state is `absent`, `stale`, or `undisclosed`; fallback is
+`append_to_layer`, `omit`, or `unresolved`. An undisclosed target MUST not
+appear in diagnostics. Cases are in
+[`annotations/layer-order-v1.json`](annotations/layer-order-v1.json).
+
+The composer authorizes nothing and never serializes the composed result back as
+authored source. Source mode edits one selected textual layer. Blocks are never
+stacked: a layer adds blocks to the reading order, and only an annotation may be
+drawn over content.
+
+### Annotations over content
+
+Ink and comments are not blocks and do not take part in composition. Each is a
+host-held record with an anchor to the content it marks, drawn over or beside
+that content, and read directly after it.
+[Anchors, ink and comments](annotations/README.md) defines the anchor, how it
+survives edits, its reading order, and what a drawing carries. An `ink` layer
+holds such marks.
 
 ## Validation Levels
 

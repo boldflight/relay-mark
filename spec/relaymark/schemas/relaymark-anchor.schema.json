@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://relaynotes.com/spec/relaymark/schemas/relaymark-anchor.schema.json",
+  "title": "RelayMark anchor",
+  "description": "What an ink mark or a comment is attached to. Host-held beside the document, never inside it. See annotations/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "type",
+    "source",
+    "target"
+  ],
+  "properties": {
+    "type": {
+      "const": "relaymark.anchor"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/document"
+        },
+        {
+          "$ref": "#/$defs/edition"
+        }
+      ]
+    },
+    "target": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/text"
+        },
+        {
+          "$ref": "#/$defs/block"
+        },
+        {
+          "$ref": "#/$defs/region"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "incarnation",
+        "schema",
+        "root"
+      ],
+      "properties": {
+        "kind": {
+          "const": "document"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "incarnation": {
+          "$ref": "#/$defs/id"
+        },
+        "schema": {
+          "$ref": "#/$defs/id"
+        },
+        "root": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "description": "A living RelayMark document and the exact replica its Yjs range belongs to."
+    },
+    "edition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "revision"
+      ],
+      "properties": {
+        "kind": {
+          "const": "edition"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "description": "One immutable published text. A changed text is another revision."
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "block_id",
+        "offset"
+      ],
+      "properties": {
+        "block_id": {
+          "$ref": "#/$defs/id"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "description": "A UTF-16 offset in one text block."
+    },
+    "quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exact",
+        "prefix",
+        "suffix"
+      ],
+      "properties": {
+        "exact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "prefix": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "suffix": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "description": "A W3C TextQuoteSelector: the marked words and up to 32 units on each side, inside their own blocks."
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "anchor",
+        "head"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "anchor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 344,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        },
+        "head": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 344,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      },
+      "description": "Two Yjs relative positions: the start holds to the first marked character, the end to the last."
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "start",
+        "end",
+        "quote"
+      ],
+      "properties": {
+        "kind": {
+          "const": "text"
+        },
+        "start": {
+          "$ref": "#/$defs/point"
+        },
+        "end": {
+          "$ref": "#/$defs/point"
+        },
+        "quote": {
+          "$ref": "#/$defs/quote"
+        },
+        "range": {
+          "$ref": "#/$defs/range"
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "block_id"
+      ],
+      "properties": {
+        "kind": {
+          "const": "block"
+        },
+        "block_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "block_id",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "kind": {
+          "const": "region"
+        },
+        "block_id": {
+          "$ref": "#/$defs/id"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "description": "A rectangle in an image or one page, as fractions of its upright width and height from the top left."
+    }
+  }
+}

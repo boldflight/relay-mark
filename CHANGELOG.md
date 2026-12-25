@@ -1,5 +1,13 @@
 # RelayMark Git and Swift release notes
 
+## Unreleased: anchors for ink and comments
+
+- One anchor contract for ink and comments (`spec/relaymark/annotations/README.md`): a Yjs range, block offsets and a text quote. An anchor resolves to `attached`, `changed` or `detached`; it notices *Jane* becoming *June* or *Janet* and never moves to a similar word by itself. New engine jobs `anchor_blocks`, `capture_anchor`, `resolve_anchor`, `order_annotations` and `place_drawing`, with shared cases in JavaScript, Rust, Swift and Elixir. The engine artifact must be rebuilt.
+- Swift: `RelayMarkAnchor`, `RelayMarkDrawingPlacement` and `RelayMarkNativeDocument.anchorPoint(_:)`. Breaking: `RelayMarkRelativeRange` moved from `RelayMarkNativeCollaboration` to `RelayMarkSwift`, and the anchor inside a document annotation is now `RelayMarkAnnotationAnchor`.
+- Breaking: layer items beside the same block keep their order. A then B after a paragraph composed as paragraph, B, A.
+- Breaking: the document's `annotations` no longer admits the personal types `comment`, `private_note` and `highlight`. The editor schema hash is unchanged.
+- No drawing format is admitted yet.
+
 ## Elixir adapter 0.7.13
 
 - A layout only arranges blocks. `relay.layout` has `columns` (1 to 4, default 1), `style` (plain, lead, steps, cards, highlight; default plain) and an optional `label` for screen readers. Breaking: `mode` is gone (columns say it), and so are the styles hero, story, card, comparison, pricing, cta and editorial. Sections come from headings, never from a layout.

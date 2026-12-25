@@ -35,7 +35,8 @@
     "composition.semantic_layers.v1",
     "editor.task_drafts.v1",
     "editor.settings_rebase.v1",
-    "editor.descriptor_admission.v1"
+    "editor.descriptor_admission.v1",
+    "annotations.anchors.v1"
   ],
   "fixtures": [
     {
@@ -57,6 +58,18 @@
     {
       "id": "descriptor-admission",
       "cases": "../editor/descriptor-admission-v1.json"
+    },
+    {
+      "id": "anchors",
+      "cases": "../annotations/anchors-v1.json"
+    },
+    {
+      "id": "annotation-schemas",
+      "cases": "../annotations/schemas-v1.json"
+    },
+    {
+      "id": "layer-order",
+      "cases": "../annotations/layer-order-v1.json"
     },
     {
       "id": "task-paper",

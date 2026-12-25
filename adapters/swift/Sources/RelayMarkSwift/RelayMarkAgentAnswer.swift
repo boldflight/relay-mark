@@ -104,9 +104,6 @@ public enum RelayMarkAgentAnswerValidator {
         "horizontal_rule"
     ]
     private static let portableAnnotationTypes: Set<String> = [
-        "comment",
-        "private_note",
-        "highlight",
         "agent_suggestion",
         "redaction",
         "source_grounding",

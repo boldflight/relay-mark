@@ -1,5 +1,13 @@
 # RelayMark Elixir adapter release notes
 
+## Unreleased
+
+- `RelayMark.Anchor`: anchors for ink and comments (`blocks/1`, `capture/1`,
+  `resolve/1`, `order/1`, `validate/1`, `validate_annotation/1`), their JSON
+  Schemas, and `priv/collaboration/anchors.js` for the browser.
+- Breaking: a document's `annotations` no longer admits `comment`,
+  `private_note` or `highlight`. The editor schema hash is unchanged.
+
 ## 0.7.13
 
 - A layout only arranges blocks: `columns` (1 to 4, default 1), `style`

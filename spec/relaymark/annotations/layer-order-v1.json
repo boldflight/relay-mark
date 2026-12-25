@@ -1,0 +1,934 @@
+{
+  "fixture_version": 1,
+  "description": "The one order in which layer contributions around the same block read. Input is the layers of a relaymark.layer_composition.",
+  "cases": [
+    {
+      "name": "Two items after one block keep their order",
+      "job": "compose",
+      "input": [
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 0,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 1,
+          "items": [
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            },
+            {
+              "id": "b",
+              "rank": 1,
+              "block": {
+                "id": "b_b",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "a",
+            "block": {
+              "id": "b_a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "b",
+            "block": {
+              "id": "b_b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "b"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "Two items before one block keep their order",
+      "job": "compose",
+      "input": [
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 0,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 1,
+          "items": [
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "before",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            },
+            {
+              "id": "b",
+              "rank": 1,
+              "block": {
+                "id": "b_b",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "before",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "a",
+            "block": {
+              "id": "b_a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "b",
+            "block": {
+              "id": "b_b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "b"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "Equal ranks fall back to the item id",
+      "job": "compose",
+      "input": [
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 0,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 1,
+          "items": [
+            {
+              "id": "b",
+              "rank": 0,
+              "block": {
+                "id": "b_b",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            },
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "a",
+            "block": {
+              "id": "b_a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "b",
+            "block": {
+              "id": "b_b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "b"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "A target in a later layer is still found",
+      "job": "compose",
+      "input": [
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 0,
+          "items": [
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 1,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "q",
+              "rank": 1,
+              "block": {
+                "id": "b_q",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "q"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "a",
+            "block": {
+              "id": "b_a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "q",
+            "block": {
+              "id": "b_q",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "q"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "What is attached to an attached item stays with it",
+      "job": "compose",
+      "input": [
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 0,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "q",
+              "rank": 1,
+              "block": {
+                "id": "b_q",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "q"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 1,
+          "items": [
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            },
+            {
+              "id": "b",
+              "rank": 1,
+              "block": {
+                "id": "b_b",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_p"
+                }
+              }
+            },
+            {
+              "id": "c",
+              "rank": 2,
+              "block": {
+                "id": "b_c",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "c"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_a"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "a",
+            "block": {
+              "id": "b_a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "c",
+            "block": {
+              "id": "b_c",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "c"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "b",
+            "block": {
+              "id": "b_b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "b"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "q",
+            "block": {
+              "id": "b_q",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "q"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": []
+      }
+    },
+    {
+      "name": "Items attached to each other have no place in the document",
+      "job": "compose",
+      "input": [
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 0,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 1,
+          "items": [
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_b"
+                }
+              }
+            },
+            {
+              "id": "b",
+              "rank": 1,
+              "block": {
+                "id": "b_b",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_a"
+                },
+                "fallback": "omit"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": [
+          {
+            "level": "error",
+            "code": "relaymark.layer.anchor_unresolved",
+            "message": "Layer item 'a' remains unresolved because its anchor is absent."
+          },
+          {
+            "level": "warning",
+            "code": "relaymark.layer.anchor_omitted",
+            "message": "Layer item 'b' was omitted because its anchor is absent."
+          }
+        ]
+      }
+    },
+    {
+      "name": "A missing target appends to its own layer in order",
+      "job": "compose",
+      "input": [
+        {
+          "id": "n",
+          "role": "authored",
+          "rank": 0,
+          "items": [
+            {
+              "id": "p",
+              "rank": 0,
+              "block": {
+                "id": "b_p",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "p"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "d",
+          "role": "discussion",
+          "rank": 1,
+          "items": [
+            {
+              "id": "a",
+              "rank": 0,
+              "block": {
+                "id": "b_a",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "a"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_x"
+                },
+                "fallback": "append_to_layer"
+              }
+            },
+            {
+              "id": "b",
+              "rank": 1,
+              "block": {
+                "id": "b_b",
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "b"
+                  }
+                ]
+              },
+              "placement": {
+                "kind": "after",
+                "anchor": {
+                  "block_id": "b_x"
+                },
+                "fallback": "append_to_layer"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "type": "relaymark.composed_paper",
+        "items": [
+          {
+            "layer_id": "n",
+            "layer_role": "authored",
+            "item_id": "p",
+            "block": {
+              "id": "b_p",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "p"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "a",
+            "block": {
+              "id": "b_a",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "a"
+                }
+              ]
+            }
+          },
+          {
+            "layer_id": "d",
+            "layer_role": "discussion",
+            "item_id": "b",
+            "block": {
+              "id": "b_b",
+              "type": "paragraph",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "b"
+                }
+              ]
+            }
+          }
+        ],
+        "diagnostics": [
+          {
+            "level": "warning",
+            "code": "relaymark.layer.anchor_fallback",
+            "message": "Layer item 'a' used append_to_layer because its anchor is absent."
+          },
+          {
+            "level": "warning",
+            "code": "relaymark.layer.anchor_fallback",
+            "message": "Layer item 'b' used append_to_layer because its anchor is absent."
+          }
+        ]
+      }
+    }
+  ]
+}

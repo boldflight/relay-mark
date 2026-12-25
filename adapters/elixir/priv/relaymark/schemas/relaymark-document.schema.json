@@ -248,7 +248,7 @@
         },
         "type": {
           "type": "string",
-          "pattern": "^(comment|private_note|highlight|agent_suggestion|redaction|source_grounding|review_decision)$"
+          "pattern": "^(agent_suggestion|redaction|source_grounding|review_decision)$"
         },
         "anchor": {
           "$ref": "#/$defs/anchor"

@@ -14,14 +14,18 @@ pub const DOCUMENT_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/
 pub const MANIFEST_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-manifest.schema.json");
 pub const DIAGNOSTIC_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-diagnostic.schema.json");
 pub const COMPOSITION_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-layer-composition.schema.json");
+pub const ANCHOR_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-anchor.schema.json");
+pub const ANNOTATION_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-annotation.schema.json");
 pub const DIRECTIVE_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-directive.schema.json");
 pub const SUITE_SCHEMA: &str = include_str!("../../../spec/relaymark/schemas/relaymark-conformance-suite.schema.json");
 
-const SCHEMAS: [(&str, &str); 6] = [
+const SCHEMAS: [(&str, &str); 8] = [
     ("relaymark-document.schema.json", DOCUMENT_SCHEMA),
     ("relaymark-manifest.schema.json", MANIFEST_SCHEMA),
     ("relaymark-diagnostic.schema.json", DIAGNOSTIC_SCHEMA),
     ("relaymark-layer-composition.schema.json", COMPOSITION_SCHEMA),
+    ("relaymark-anchor.schema.json", ANCHOR_SCHEMA),
+    ("relaymark-annotation.schema.json", ANNOTATION_SCHEMA),
     ("relaymark-directive.schema.json", DIRECTIVE_SCHEMA),
     ("relaymark-conformance-suite.schema.json", SUITE_SCHEMA),
 ];

@@ -8,6 +8,12 @@
 > not the surrounding entity header, navigation, route, modal, footer, preview,
 > or collection host.
 
+> **Annotations — 2026-12-26:** "does not create a z-stack" below applies to
+> layer blocks. Ink and comments are anchored annotations that may be drawn over
+> the content they mark, outside composition, with one reading order. See
+> [Anchors, ink and comments](../../spec/relaymark/annotations/README.md).
+> Composition also gained one ordering rule for items beside the same block.
+
 ## Context
 
 Relay presents typed relational work through editable Agent Paper documents. A

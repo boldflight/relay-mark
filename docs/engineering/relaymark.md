@@ -72,8 +72,8 @@ ingredient, not as the canonical project boundary.
   inspect.
 - Support browser editing, native editing, MCP output, email export, HTML
   publishing, plain-text search, and long-form reading from the same model.
-- Attach suggestions, comments, source references, and private annotations to
-  stable block anchors instead of rewriting the whole document.
+- Attach suggestions and source references to stable block anchors instead of
+  rewriting the whole document, and keep personal marks outside it.
 - Materialize tasks, mentions, form fields, source evidence, and action
   proposals through normal Relay primitives and `Relay.Action.Registry`.
 
@@ -268,36 +268,15 @@ text. The AST should normalize them into inline atoms:
 
 ## Annotations And Anchors
 
-Annotations are separate from the document body:
+Personal marks (ink, highlights and comments) are host records beside the
+document, never inside it. They share one anchor contract, which follows the
+marked words through edits and says plainly when the words changed:
+[Anchors, ink and comments](../../spec/relaymark/annotations/README.md).
 
-- comment
-- private mentor note
-- highlight
-- agent suggestion
-- redaction
-- source grounding
-- review decision
-
-Anchors should include a stable block id plus a text range when needed:
-
-```json
-{
-  "id": "ann_1",
-  "type": "agent_suggestion",
-  "anchor": {
-    "block_id": "b1",
-    "start": 0,
-    "end": 64,
-    "quote": "Marcus sounded nervous about Thursday's interview."
-  },
-  "props": {
-    "confidence": 0.82,
-    "review": "draft"
-  }
-}
-```
-
-The quote fallback helps recover anchors after edits.
+The document's own `annotations` list holds facts about the shared text that
+every reader may see: `agent_suggestion`, `redaction`, `source_grounding` and
+`review_decision`. Each names a `block_id` with an optional `start`, `end` and
+`quote`.
 
 ## Validation
 
@@ -471,8 +450,6 @@ Marcus sounded nervous about Thursday's interview.
   syntax for ecosystem familiarity?
 - Should inline entity references standardize first on `relay:` Markdown links,
   wiki-links, or an inline directive?
-- Should comments and agent suggestions live entirely as AST annotations, or
-  should source text support visible comment directives for portable exports?
 - Which block family should be implemented first: action rows/source bundles, or
   form questions/transcript segments, when UI integration begins?
 - Should `body_html` remain a stored cache long term, or move to a render cache
