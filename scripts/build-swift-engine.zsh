@@ -52,6 +52,10 @@ framework=$out/RelayMarkFFI.xcframework
 archive=$out/RelayMarkFFI.xcframework.zip
 sources=adapters/swift/Sources
 
+# Rust keeps source paths for its panic messages. Name them without the
+# builder's own folders, which would otherwise be published in every library.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=$root=/relay-mark"
+
 rustup target add $targets >/dev/null
 for target in $targets; do
   cargo build --locked --release -p relaymark-apple --target $target
@@ -100,6 +104,10 @@ done
 
 xcodebuild -create-xcframework $libraries -output $framework
 rm -rf $work
+if personal=$(grep -rlaF -e /Users/ -e $HOME/ $framework); then
+  print -u2 "These files name a folder on this Mac; nothing was packaged or published:\n$personal"
+  exit 1
+fi
 ditto -c -k --norsrc --keepParent $framework $archive
 checksum=$(xcrun swift package compute-checksum $archive)
 

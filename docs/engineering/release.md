@@ -48,7 +48,7 @@ git push origin elixir-<version>
 scripts/build-swift-engine.zsh --publish
 ```
 
-This refuses to run if `crates/`, `Cargo.toml` or `Cargo.lock` are dirty. It builds `RelayMarkFFI.xcframework` directly from `crates/`, uploads it as GitHub release `engine-<short commit>`, and rewrites the URL and checksum in `Package.swift`. Commit that, with any generated bindings it reports:
+This refuses to run if `crates/`, `Cargo.toml` or `Cargo.lock` are dirty, and stops before packaging if a built file contains a path from the builder's home folder. It builds `RelayMarkFFI.xcframework` directly from `crates/`, uploads it as GitHub release `engine-<short commit>`, and rewrites the URL and checksum in `Package.swift`. Commit that, with any generated bindings it reports:
 
 ```sh
 git add Package.swift adapters/swift/Sources/<generated bindings it reports>
