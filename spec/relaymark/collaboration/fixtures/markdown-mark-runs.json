@@ -3,7 +3,7 @@
   "cases": [
     {
       "name": "code at the end of bold",
-      "markdown": "**relay-kit `experimental`** is at",
+      "markdown": "**parser `experimental`** is at",
       "content": [
         {
           "type": "text",
@@ -12,7 +12,7 @@
               "type": "bold"
             }
           ],
-          "text": "relay-kit "
+          "text": "parser "
         },
         {
           "type": "text",
