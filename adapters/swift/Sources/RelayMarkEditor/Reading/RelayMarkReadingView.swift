@@ -362,9 +362,12 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
 
     override func layout() {
         super.layout()
+        let moves = measuresAnew || position?.pending != nil
         if measuresAnew { restorePlace() }
         measuresAnew = false
         moveToPending()
+        // AppKit has drawn the page at the old place, in a view as high as the old text. It draws no other for a scroll during layout.
+        if moves { super.layout() }
         report()
     }
 

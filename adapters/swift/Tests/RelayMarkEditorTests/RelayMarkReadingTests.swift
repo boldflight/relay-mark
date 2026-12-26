@@ -83,6 +83,24 @@ struct RelayMarkReadingTests {
             }
         }
 
+        #if os(macOS)
+        /// The parts of the page, in strips of two lines or so, whose pixels show no text.
+        func blankStrips() throws -> [Int] {
+            let size = scroll.bounds.size, height = 50
+            let context = try #require(CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(origin: .zero, size: size))
+            try #require(scroll.layer).render(in: context)
+            let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+            return (0..<Int(size.height) / height).filter { strip in
+                !(strip * height..<(strip + 1) * height).contains { y in
+                    (0..<Int(size.width) - 20).contains { pixels[y * context.bytesPerRow + $0] < 128 }
+                }
+            }
+        }
+        #endif
+
         /// The characters of the line at the top.
         func topLine() throws -> NSRange {
             try #require(text.reading.line(below: text.visibleTop - text.containerOrigin.y, in: text.readingManager))
@@ -425,6 +443,30 @@ struct RelayMarkReadingTests {
     }
 
     #if os(macOS)
+    // Bug caught: the place put back in the middle of AppKit's layout, after it had
+    // drawn the page at the old one. A resized window then stayed partly or wholly
+    // blank, though the place was reported rightly and TextKit had laid out its text.
+    @Test(arguments: [("B.24.5", nil), ("B.30.3", nil), ("B.24.5", "B.9.2"), ("B.9.2", "B.30.3")] as [(String, String?)])
+    func aResizedWindowIsDrawnWhereItIsScrolled(from start: String, goingTo verse: String?) throws {
+        let shown = Shown(try Self.book(chapters: 30), settings: .init(palette: .sepia), size: CGSize(width: 900, height: 700),
+                          insets: .init(top: 20, horizontal: 20, bottom: 900))
+        shown.window.appearance = NSAppearance(named: .aqua)
+        shown.position.scroll(to: start)
+        shown.settle()
+        #expect(try shown.blankStrips().isEmpty, "before any resize")
+        for width in [480.0, 700, 560, 900, 420, 820] {
+            // The window's own resize only: asking for another layout, as settle() does, would draw the page again.
+            shown.window.setContentSize(CGSize(width: width, height: 700))
+            if let verse { shown.position.pending = (.passage(verse), false) }
+            for _ in 0..<5 {
+                shown.window.displayIfNeeded()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+            }
+            #expect(try shown.blankStrips().isEmpty, "\(width) wide")
+            #expect(shown.position.top?.name == verse ?? start, "\(width) wide")
+        }
+    }
+
     // Bug caught: the public view dropping its settings, insets or position on the
     // way to the text, or a host-scrolled text cut off below its first screen.
     @Test func theSwiftUIViewShowsReportsAndMeasuresTheText() throws {
