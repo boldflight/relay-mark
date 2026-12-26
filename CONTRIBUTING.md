@@ -7,9 +7,9 @@ cross-runtime meaning; every runtime must agree with them.
 
 ## Requirements
 
-- Node.js 20 or newer
-- Rust, at the version pinned in `rust-toolchain.toml`
-- Elixir 1.18 or newer with Erlang/OTP 27, for the Elixir adapter
+- Node.js, Rust, Elixir and Erlang, at the versions pinned in `.tool-versions`
+  (`mise install` or asdf reads it, and so does CI). `rust-toolchain.toml` names
+  the same Rust version for rustup; change both together.
 - the latest stable Xcode and its bundled Swift toolchain on macOS, for the Swift package
 
 ## Build and test

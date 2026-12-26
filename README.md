@@ -143,7 +143,7 @@ schema, directive registry and JSON Schemas from `spec/relaymark/`, and its
 output is byte-identical to the JavaScript reference runtime. The Elixir
 adapter runs on it through a Rustler NIF; uniffi and WebAssembly bindings come
 next. The pinned
-toolchain is in `rust-toolchain.toml`.
+toolchain is in `rust-toolchain.toml` and `.tool-versions`.
 
 ```sh
 cargo test                                   # conformance fixtures, reference oracle
