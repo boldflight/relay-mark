@@ -25,7 +25,7 @@ struct RelayMarkEditorInlineMarkTests {
         return document
     }
 
-    @Test func browserFixtureCodeExclusionUndoAndPeerAnchors() throws {
+    @Test func codeOverStruckTextKeepsTheStrikeUndoAndPeerAnchors() throws {
         let document = try document(), peer = RelayMarkNativeDocument()
         try peer.applyUpdate(document.encodeUpdate())
         var saved: [RelayMarkLocalTransaction] = []
@@ -34,7 +34,7 @@ struct RelayMarkEditorInlineMarkTests {
         let selection = try #require(try editor.selectionRelativeRange())
         editor.toggleInlineMark(.code)
         #expect(editor.failure == nil && saved.count == 1)
-        #expect(editor.text.runs.first?.inlinePresentationIntent == .code)
+        #expect(editor.text.runs.first?.inlinePresentationIntent == [.code, .strikethrough])
         try peer.applyUpdate(try #require(saved.last).update)
         #expect(try editor.resolveRelativeRange(selection) == NSRange(location: 0, length: 9))
         let update = try RelayMarkNativeRichTextMutation.replace(document: peer, path: [0,0], start: 0, end: 0,
@@ -71,22 +71,22 @@ struct RelayMarkEditorInlineMarkTests {
         #expect(runs.map { $0.1.contains(mark.inlineIntent) } == [false, true, false])
     }
 
-    @Test func strikeReplacesCodeAtomicallyAndClearsOnSecondCommand() throws {
+    @Test func strikeJoinsCodeAndClearsOnSecondCommand() throws {
         let document = try document()
         var saved: [RelayMarkLocalTransaction] = []
         let editor = try RelayMarkEditorSession(document: document, persist: { saved.append($0) })
         editor.setNativeSelection(NSRange(location: 16, length: 12))
         editor.toggleInlineMark(.strike)
         #expect(editor.failure == nil && saved.count == 1)
-        #expect(editor.text.runs.last?.inlinePresentationIntent == .strikethrough)
+        #expect(editor.text.runs.last?.inlinePresentationIntent == [.code, .strikethrough])
         #expect(editor.nativeSelection == NSRange(location: 16, length: 12))
         editor.toggleInlineMark(.strike)
         #expect(editor.failure == nil && saved.count == 2, "failure=\(editor.failure ?? "none"), saves=\(saved.count), selection=\(String(describing: editor.nativeSelection))")
         let remainingIntent = editor.text.runs.last?.inlinePresentationIntent ?? []
-        #expect(remainingIntent.contains(.strikethrough) == false)
+        #expect(remainingIntent == .code)
     }
 
-    @Test func inlineCodeRemovesLinkWithoutChangingTextOrAnchor() throws {
+    @Test func inlineCodeKeepsBoldLinkTextAndAnchor() throws {
         let document = RelayMarkNativeDocument()
         _ = try document.initializeDocument(authoredAST: RelayMarkSourceCodec.parseDocument(
             "**[Reference](https://example.org/reference)**", namespace: "current-inline-link"))
@@ -98,7 +98,16 @@ struct RelayMarkEditorInlineMarkTests {
         let editor = try RelayMarkEditorSession(document: document, persist: { saved.append($0) })
         editor.setNativeSelection(NSRange(location: 0, length: 9)); editor.toggleInlineMark(.code)
         #expect(editor.failure == nil && saved.count == 1)
-        #expect(editor.text.runs.allSatisfy { $0.link == nil && $0.inlinePresentationIntent == .code })
+        #expect(editor.text.runs.allSatisfy { $0.link?.absoluteString == "https://example.org/reference" && $0.inlinePresentationIntent == [.code, .stronglyEmphasized] })
+        // The saved document reads back with every mark around the code.
+        let authored = try #require(JSONSerialization.jsonObject(with: document.authoredDocument()) as? [String: Any])
+        var node = try #require(((authored["blocks"] as? [[String: Any]])?.first?["content"] as? [[String: Any]])?.first)
+        var wrappers: [String] = []
+        while let type = node["type"] as? String, type != "text" {
+            wrappers.append(type)
+            node = try #require((node["content"] as? [[String: Any]])?.first)
+        }
+        #expect(wrappers == ["link", "strong", "code_span"])
         #expect(try document.resolve(anchor: anchor)?.index == 5)
     }
 

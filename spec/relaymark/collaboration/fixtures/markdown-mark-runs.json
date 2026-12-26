@@ -1,0 +1,665 @@
+{
+  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. `cases` import from `markdown` to `content` and project back to the same Markdown; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged.",
+  "cases": [
+    {
+      "name": "code at the end of bold",
+      "markdown": "**relay-kit `experimental`** is at",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "relay-kit "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "experimental"
+        },
+        {
+          "type": "text",
+          "text": " is at"
+        }
+      ]
+    },
+    {
+      "name": "code at the start of bold",
+      "markdown": "**`experimental` branch** is at",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "experimental"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " branch"
+        },
+        {
+          "type": "text",
+          "text": " is at"
+        }
+      ]
+    },
+    {
+      "name": "code in the middle of bold",
+      "markdown": "**the `experimental` branch**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "the "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "experimental"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " branch"
+        }
+      ]
+    },
+    {
+      "name": "only code in bold",
+      "markdown": "**`experimental`**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "experimental"
+        }
+      ]
+    },
+    {
+      "name": "code in italic",
+      "markdown": "*see `a` and `b`*",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": " and "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "code in strikethrough",
+      "markdown": "~~old `name`~~",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "strike"
+            }
+          ],
+          "text": "old "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            },
+            {
+              "type": "strike"
+            }
+          ],
+          "text": "name"
+        }
+      ]
+    },
+    {
+      "name": "code in a link",
+      "markdown": "[see `mix test` here](https://example.com/)",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "mix test"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            }
+          ],
+          "text": " here"
+        }
+      ]
+    },
+    {
+      "name": "code in bold italic",
+      "markdown": "***a `b`***",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "a linked phrase with code inside bold",
+      "markdown": "**read [the `spec`](https://example.com/) now**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "read "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "the "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "spec"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " now"
+        }
+      ]
+    },
+    {
+      "name": "italic inside bold",
+      "markdown": "**a *b* c**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " c"
+        }
+      ]
+    },
+    {
+      "name": "bold inside italic",
+      "markdown": "*a **b** c*",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": " c"
+        }
+      ]
+    },
+    {
+      "name": "a reference inside bold",
+      "markdown": "**see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | Move]] today**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "Move",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | Move]]"
+          }
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "code that holds and ends in backticks",
+      "markdown": "**run `` `x` ``**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "run "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "`x`"
+        }
+      ]
+    },
+    {
+      "name": "code beside a letter",
+      "markdown": "**use `x`**&#x73; it",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "use "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            }
+          ],
+          "text": "x"
+        },
+        {
+          "type": "text",
+          "text": "s it"
+        }
+      ]
+    },
+    {
+      "name": "bold ending in punctuation beside a letter",
+      "markdown": "**Note:**&#x74;ext",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "Note:"
+        },
+        {
+          "type": "text",
+          "text": "text"
+        }
+      ]
+    },
+    {
+      "name": "bold ending in punctuation beside struck text",
+      "markdown": "**Done.**~~&#x6f;ld~~",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "Done."
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "strike"
+            }
+          ],
+          "text": "old"
+        }
+      ]
+    }
+  ],
+  "edge_whitespace": [
+    {
+      "name": "a space at the end of a bold run",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "label "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            }
+          ],
+          "text": "code"
+        },
+        {
+          "type": "text",
+          "text": " after"
+        }
+      ],
+      "projected": "**label** `code` after"
+    },
+    {
+      "name": "a space at the start of a bold run",
+      "content": [
+        {
+          "type": "text",
+          "text": "before"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " label"
+        }
+      ],
+      "projected": "before **label**"
+    },
+    {
+      "name": "only a space is bold",
+      "content": [
+        {
+          "type": "text",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " "
+        },
+        {
+          "type": "text",
+          "text": "b"
+        }
+      ],
+      "projected": "a b"
+    },
+    {
+      "name": "bold and italic overlap at a word",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": " c"
+        }
+      ],
+      "projected": "**a *b*** *c*"
+    }
+  ]
+}

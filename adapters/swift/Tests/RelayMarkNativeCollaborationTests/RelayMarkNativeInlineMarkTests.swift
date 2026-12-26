@@ -14,8 +14,7 @@ final class RelayMarkNativeInlineMarkTests: XCTestCase {
         try native.applyUpdate(seed); try peer.applyUpdate(seed)
         XCTAssertEqual(try JSONSerialization.jsonObject(with: native.snapshot()) as? NSDictionary, item["snapshot"] as? NSDictionary)
         let anchor = try native.anchor(path: [0, 0], index: 9)
-        // Includes one surrogate pair. One Yrs transaction removes incompatible
-        // strike and adds code without deleting/reinserting text identities.
+        // Includes one surrogate pair. One Yrs transaction removes strike and adds code without deleting/reinserting text identities.
         let update = try native.formatProse(start: 0, end: 9, attributes: ["code": [:], "strike": NSNull()])
         try peer.applyUpdate(update)
         XCTAssertEqual(try native.resolve(anchor: anchor)?.index, 9)
@@ -30,9 +29,6 @@ final class RelayMarkNativeInlineMarkTests: XCTestCase {
         try peer.applyUpdate(XCTUnwrap(native.redo()))
         XCTAssertEqual(try JSONSerialization.jsonObject(with: native.snapshot()) as? NSDictionary,
                        try JSONSerialization.jsonObject(with: peer.snapshot()) as? NSDictionary)
-        let before = try native.encodeUpdate()
-        XCTAssertThrowsError(try native.formatProse(start: 13, end: 14, attributes: ["strike": [:]]))
-        XCTAssertEqual(try native.encodeUpdate(), before)
     }
 
     func testReplacementAndInteriorTypingPreserveCodeInOneUndoItem() throws {

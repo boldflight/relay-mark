@@ -439,7 +439,7 @@ public struct RelayMarkCollaborativeProse {
             .union(dialect == .rich ? offered.union(["ai_authored"]) : [])
         if !Set(attributes.keys).isSubset(of: allowed) { throw RelayMarkSourceCodec.Failure.invalidAuthoredDocument }
         if codeBlock && !attributes.isEmpty { throw RelayMarkSourceCodec.Failure.invalidAuthoredDocument }
-        if attributes["code"] != nil && (attributes.count > 1 || insert.contains("\r") || insert.contains("\n")) { throw RelayMarkSourceCodec.Failure.invalidAuthoredDocument }
+        if attributes["code"] != nil && (insert.contains("\r") || insert.contains("\n")) { throw RelayMarkSourceCodec.Failure.invalidAuthoredDocument }
         for key in ["bold", "italic", "strike", "code"] where attributes[key] != nil {
             if !(attributes[key] is [String: Any]) { throw RelayMarkSourceCodec.Failure.invalidAuthoredDocument }
         }

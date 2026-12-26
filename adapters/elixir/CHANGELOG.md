@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `RelayMark.import_source/2` keeps the marks around inline code, and
+  `RelayMark.project_document_markdown/1` keeps a mark open across the runs
+  that share it, so a body read and written back is unchanged. `code` excludes
+  only itself; the editor schema hash changes.
+
 - Inline marks `small_caps` and `red_letter`, the document annotation type
   `passage`, `RelayMark.Anchor.reading_outline/1`, and
   `priv/collaboration/reading-outline.js` for the browser. The editor schema

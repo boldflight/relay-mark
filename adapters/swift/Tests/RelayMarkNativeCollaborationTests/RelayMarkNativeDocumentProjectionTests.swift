@@ -1058,7 +1058,7 @@ final class RelayMarkNativeDocumentProjectionTests: XCTestCase {
         let inserted = try XCTUnwrap(runs.first { $0["insert"] as? String == "NEW" })
         XCTAssertEqual(Set(try XCTUnwrap(inserted["attributes"] as? [String: Any]).keys), ["underline"])
         let checkpoint = try native.encodeUpdate()
-        for marks: [String: Any] in [["unknown": [:]], ["code": [:], "bold": [:]], ["highlight": ["color": "red"]]] {
+        for marks: [String: Any] in [["unknown": [:]], ["highlight": ["color": "red"]]] {
             XCTAssertThrowsError(try RelayMarkNativeRichTextMutation.replace(document: native,
                 path: [0, 0], start: 0, end: 0, text: "bad", attributes: marks))
             XCTAssertEqual(try native.encodeUpdate(), checkpoint)

@@ -145,15 +145,14 @@ struct RelayMarkEditorLinkEditorTests {
         #expect(editor.text.runs.allSatisfy { $0.link?.absoluteString == entity })
     }
 
-    @Test func inlineCodeAndMixedLinkTargetsAreNotFlattened() throws {
+    @Test func inlineCodeTakesALinkAndMixedLinkTargetsAreNotFlattened() throws {
         let doc = try document()
         try format(doc, range: NSRange(location: 0, length: 14), mark: "bold", enabled: false)
         try format(doc, range: NSRange(location: 0, length: 14), mark: "code")
         let editor = try RelayMarkEditorSession(document: doc, persist: { _ in })
         editor.setNativeSelection(NSRange(location: 0, length: 14))
-        let before = try doc.encodeUpdate(), review = try editor.prepareLinkEdit()
-        #expect(throws: (any Error).self) { try editor.applyLink(entity, review: review) }
-        #expect(try doc.encodeUpdate() == before)
+        try editor.applyLink(entity, review: editor.prepareLinkEdit())
+        #expect(editor.text.runs.allSatisfy { $0.link?.absoluteString == entity && $0.inlinePresentationIntent == .code })
         let mixed = try document()
         try format(mixed, range: NSRange(location: 0, length: 6), mark: "link", attributes: ["href": "https://one.example"])
         try format(mixed, range: NSRange(location: 6, length: 8), mark: "link", attributes: ["href": "https://two.example"])

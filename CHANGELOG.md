@@ -1,5 +1,11 @@
 # RelayMark Git and Swift release notes
 
+## Unreleased: marks around inline code
+
+- `code` combines with every other mark: bold, italic, struck, linked and agent-written text can hold inline code. Before, importing Markdown dropped the marks around a code span. The editor schema hash changes; a TipTap host sets `excludes: 'code'` on its Code mark.
+- Readable Markdown keeps a mark open across the runs that share it, so a bold phrase with code, italic or a reference in it reads back as it was written. Before, it closed and reopened every mark on every run and left spaces inside the delimiters, and the next import turned those delimiters into literal asterisks. Shared cases: `spec/relaymark/collaboration/fixtures/markdown-mark-runs.json`.
+- Swift: Inline Code no longer clears bold, italic, strikethrough or a link, those commands no longer clear code, and inline code takes a link.
+
 ## Unreleased: long-form and reference text
 
 - `spec/relaymark/reading/README.md` says how a document carries verses, poetry, notes, small capitals and red letters. Verse numbers, poetry and notes use existing constructs. New: the attribute-free inline marks `small_caps` and `red_letter`, and the document annotation type `passage`. New engine job `reading_outline`, with shared cases in JavaScript, Rust, Swift and Elixir.
