@@ -1,5 +1,5 @@
 {
-  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. `cases` import from `markdown` to `content` and project back to the same Markdown; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged.",
+  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. `cases` import from `markdown` to `content` and project back to the same Markdown; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged; `literal_tags` import as the text they are.",
   "cases": [
     {
       "name": "code at the end of bold",
@@ -552,6 +552,398 @@
           "text": "old"
         }
       ]
+    },
+    {
+      "name": "underline",
+      "markdown": "read <u>this part</u> first",
+      "content": [
+        {
+          "type": "text",
+          "text": "read "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "this part"
+        },
+        {
+          "type": "text",
+          "text": " first"
+        }
+      ]
+    },
+    {
+      "name": "highlight, superscript and subscript",
+      "markdown": "<mark>key</mark> x<sup>2</sup> H<sub>2</sub>O",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "key"
+        },
+        {
+          "type": "text",
+          "text": " x"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "superscript"
+            }
+          ],
+          "text": "2"
+        },
+        {
+          "type": "text",
+          "text": " H"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "subscript"
+            }
+          ],
+          "text": "2"
+        },
+        {
+          "type": "text",
+          "text": "O"
+        }
+      ]
+    },
+    {
+      "name": "underline inside bold",
+      "markdown": "**a <u>b</u> c**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " c"
+        }
+      ]
+    },
+    {
+      "name": "bold and italic inside underline",
+      "markdown": "<u>a **b** *c*</u>",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            },
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            },
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "c"
+        }
+      ]
+    },
+    {
+      "name": "code inside highlight",
+      "markdown": "<mark>run `mix test` now</mark>",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "run "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            },
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "mix test"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": " now"
+        }
+      ]
+    },
+    {
+      "name": "a link inside highlight",
+      "markdown": "<mark>see [the page](https://example.com/) now</mark>",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "the page"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": " now"
+        }
+      ]
+    },
+    {
+      "name": "underline inside a link",
+      "markdown": "[the <u>page</u>](https://example.com/)",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            }
+          ],
+          "text": "the "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "page"
+        }
+      ]
+    },
+    {
+      "name": "highlight inside underline",
+      "markdown": "<u>a <mark>b</mark></u>",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            },
+            {
+              "type": "highlight"
+            }
+          ],
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "bold underlined code in a link",
+      "markdown": "[**<u>`x`</u>**](https://example.com/)",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "link",
+              "attrs": {
+                "href": "https://example.com/",
+                "target": "_blank",
+                "rel": "noopener noreferrer nofollow",
+                "class": null,
+                "title": null
+              }
+            },
+            {
+              "type": "bold"
+            },
+            {
+              "type": "code"
+            },
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "x"
+        }
+      ]
+    },
+    {
+      "name": "a reference inside underline",
+      "markdown": "<u>see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | Move]] today</u>",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "Move",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | Move]]"
+          }
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "underline"
+            }
+          ],
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "literal tags stay text",
+      "markdown": "write \\<u>x\\</u> or `<u>`",
+      "content": [
+        {
+          "type": "text",
+          "text": "write <u>x</u> or "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "code"
+            }
+          ],
+          "text": "<u>"
+        }
+      ]
+    },
+    {
+      "name": "a tag with no partner stays text",
+      "markdown": "a \\<u>b and \\</mark>",
+      "content": [
+        {
+          "type": "text",
+          "text": "a <u>b and </mark>"
+        }
+      ]
     }
   ],
   "edge_whitespace": [
@@ -660,6 +1052,85 @@
         }
       ],
       "projected": "**a *b*** *c*"
+    }
+  ],
+  "literal_tags": [
+    {
+      "name": "no closing tag",
+      "markdown": "a <u>b",
+      "content": [
+        {
+          "type": "text",
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "text": "<u>"
+        },
+        {
+          "type": "text",
+          "text": "b"
+        }
+      ]
+    },
+    {
+      "name": "tags that cross bold",
+      "markdown": "**a <u>b** c</u>",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "a "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "<u>"
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "b"
+        },
+        {
+          "type": "text",
+          "text": " c"
+        },
+        {
+          "type": "text",
+          "text": "</u>"
+        }
+      ]
+    },
+    {
+      "name": "a tag with attributes",
+      "markdown": "<u class=\"x\">a</u>",
+      "content": [
+        {
+          "type": "text",
+          "text": "<u class=\"x\">"
+        },
+        {
+          "type": "text",
+          "text": "a"
+        },
+        {
+          "type": "text",
+          "text": "</u>"
+        }
+      ]
     }
   ]
 }

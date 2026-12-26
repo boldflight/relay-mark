@@ -222,6 +222,24 @@ fn check_collaboration_fixture(name: &str) {
                 same(&ok(rm::document_to_prosemirror(&ast))["content"][0]["content"], &case["content"], &label);
                 assert_eq!(text(rm::project_markdown(&ast)).trim_end(), case["markdown"], "{label}");
             }
+            // Adjacent text with the same marks, joined: runtimes split unpaired tags differently.
+            let words = |content: &Value| {
+                let mut out: Vec<(String, Value)> = Vec::new();
+                for run in content.as_array().into_iter().flatten() {
+                    let text = run["text"].as_str().unwrap_or_default();
+                    match out.last_mut().filter(|last| last.1 == run["marks"]) {
+                        Some(last) => last.0.push_str(text),
+                        None => out.push((text.to_owned(), run["marks"].clone())),
+                    }
+                }
+                out
+            };
+            for case in f["literal_tags"].as_array().into_iter().flatten() {
+                let ast = read(case["markdown"].as_str().unwrap_or_default());
+                assert_eq!(words(&ok(rm::document_to_prosemirror(&ast))["content"][0]["content"]), words(&case["content"]), "{name}: {}", case["name"]);
+                let once = text(rm::project_markdown(&ast));
+                assert_eq!(text(rm::project_markdown(&read(&once))), once, "{name}: {}", case["name"]);
+            }
             for case in f["edge_whitespace"].as_array().into_iter().flatten() {
                 let doc = json!({"type": "doc", "content": [{"type": "paragraph", "attrs": {"relaymarkId": id}, "content": case["content"]}]});
                 let once = text(rm::project_markdown(&ok(rm::prosemirror_to_document(&doc))));

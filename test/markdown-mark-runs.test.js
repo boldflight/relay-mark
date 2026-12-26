@@ -23,3 +23,19 @@ for (const {name, content, projected} of fixture.edge_whitespace) test(`Markdown
   assert.equal(once, projected + '\n')
   assert.equal(projectDocumentMarkdown(read(once)), once)
 })
+
+// Bug caught: an underlined word an agent reads and writes back becomes the
+// words "<u>" and "</u>"; or half a pair swallows the text after it.
+const words = content => content.map(run => [run.text, (run.marks ?? []).map(mark => mark.type)])
+const joined = pairs => pairs.reduce((out, [text, marks]) => {
+  const last = out.at(-1)
+  if (last && String(last[1]) === String(marks)) last[0] += text
+  else out.push([text, marks])
+  return out
+}, [])
+for (const {name, markdown, content} of fixture.literal_tags) test(`Markdown import keeps literal tags: ${name}`, () => {
+  const ast = read(markdown)
+  assert.deepEqual(joined(words(runs(ast))), joined(words(content)))
+  const once = projectDocumentMarkdown(ast)
+  assert.equal(projectDocumentMarkdown(read(once)), once)
+})

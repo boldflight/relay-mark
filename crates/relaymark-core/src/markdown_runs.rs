@@ -9,6 +9,10 @@ use serde_json::Value;
 use crate::error::{Result, bail};
 use crate::json;
 
+/// Marks Markdown has no syntax for, written as bare inline HTML pairs.
+pub const HTML_MARKS: [(&str, &str, &str); 4] =
+    [("<u>", "</u>", "underline"), ("<mark>", "</mark>", "highlight"), ("<sup>", "</sup>", "superscript"), ("<sub>", "</sub>", "subscript")];
+
 /// The written order of marks that end together.
 const ORDER: [&str; 8] = ["link", "strong", "emphasis", "strikethrough", "underline", "highlight", "superscript", "subscript"];
 
@@ -17,11 +21,7 @@ fn delimiter(kind: &str) -> Option<(&'static str, &'static str)> {
         "strong" => ("**", "**"),
         "emphasis" => ("*", "*"),
         "strikethrough" => ("~~", "~~"),
-        "underline" => ("<u>", "</u>"),
-        "highlight" => ("<mark>", "</mark>"),
-        "superscript" => ("<sup>", "</sup>"),
-        "subscript" => ("<sub>", "</sub>"),
-        _ => return None,
+        _ => return HTML_MARKS.iter().find(|(_, _, mark)| *mark == kind).map(|(open, close, _)| (*open, *close)),
     })
 }
 
@@ -72,8 +72,10 @@ fn is_punctuation(c: char) -> bool {
 
 fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        if matches!(c, '\\' | '`' | '*' | '_' | '[' | ']' | '{' | '}') {
+    for (index, c) in text.char_indices() {
+        // A literal tag that would read as a mark is escaped.
+        let tag = || HTML_MARKS.iter().any(|(open, close, _)| text[index..].starts_with(open) || text[index..].starts_with(close));
+        if matches!(c, '\\' | '`' | '*' | '_' | '[' | ']' | '{' | '}') || (c == '<' && tag()) {
             out.push('\\');
         }
         out.push(c);
@@ -154,7 +156,7 @@ fn parts(nodes: &[Value]) -> Result<Vec<Part>> {
     Ok(out)
 }
 
-/// Emphasis covers whitespace, references and breaks only between two runs that have it.
+/// A mark covers a reference or a break, and emphasis covers whitespace, only between two runs that have it.
 fn settle(parts: &mut [Part]) {
     let mut start = 0;
     while start < parts.len() {
@@ -163,11 +165,13 @@ fn settle(parts: &mut [Part]) {
             let after = parts.get(end).map(|part| part.marks.clone()).unwrap_or_default();
             let mut kept = start.checked_sub(1).map(|before| parts[before].marks.clone()).unwrap_or_default();
             kept.retain(|mark| {
-                mark.emphasis() && after.contains(mark) && parts[start..end].iter().all(|part| matches!(part.leaf, Leaf::Atom(_)) || part.marks.contains(mark))
+                ORDER[mark.rank] != "link"
+                    && after.contains(mark)
+                    && parts[start..end].iter().all(|part| matches!(part.leaf, Leaf::Atom(_)) || part.marks.contains(mark))
             });
             let mut open = after;
             for part in parts[start..end].iter_mut().rev() {
-                part.marks.retain(|mark| !mark.emphasis());
+                part.marks.retain(|mark| !mark.emphasis() && !kept.contains(mark));
                 part.marks.extend(kept.iter().cloned());
                 part.next = open.clone();
                 open.retain(|mark| part.marks.contains(mark));

@@ -12,7 +12,8 @@ const edges=new RegExp('^('+space+'*)([^]*?)('+space+'*)$','u');
 const isSpace=new RegExp('^'+space+'$','u');
 const isPunctuation=/^[\p{P}\p{S}]$/u;
 const has=(marks,mark)=>marks.some(m=>m.key===mark.key);
-const escape=text=>text.replace(/([\\`*_[\]{}])/g,'\\$1');
+// A literal tag that would read as a mark is escaped.
+const escape=text=>text.replace(/([\\`*_[\]{}]|<(?=\/?(?:u|mark|sup|sub)>))/g,'\\$1');
 
 function codeSpan(text){
  const fence='`'.repeat(Math.max(0,...(text.match(/`+/g)??[]).map(run=>run.length))+1);
@@ -53,15 +54,15 @@ function segments(nodes){
  });
 }
 
-/** Emphasis covers whitespace, references and breaks only between two runs that have it. */
+/** A mark covers a reference or a break, and emphasis covers whitespace, only between two runs that have it. */
 function settle(parts){
  for(let start=0;start<parts.length;start++){
   if(!parts[start].soft)continue;
   let end=start;while(parts[end+1]?.soft)end++;
   const stretch=parts.slice(start,end+1),before=parts[start-1]?.marks??[],after=parts[end+1]?.marks??[];
-  const kept=before.filter(mark=>emphasis.has(mark.type)&&has(after,mark)&&stretch.every(part=>part.text===undefined||has(part.marks,mark)));
+  const kept=before.filter(mark=>mark.type!=='link'&&has(after,mark)&&stretch.every(part=>part.text===undefined||has(part.marks,mark)));
   let open=after;
-  for(const part of stretch.reverse()){part.marks=[...part.marks.filter(mark=>!emphasis.has(mark.type)),...kept];part.next=open;open=open.filter(mark=>has(part.marks,mark));}
+  for(const part of stretch.reverse()){part.marks=[...part.marks.filter(mark=>!emphasis.has(mark.type)&&!has(kept,mark)),...kept];part.next=open;open=open.filter(mark=>has(part.marks,mark));}
   start=end;
  }
  return parts;

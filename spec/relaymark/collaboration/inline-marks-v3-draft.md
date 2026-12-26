@@ -51,8 +51,13 @@ Readable Markdown writes runs, not single nodes: a mark stays open across the
 runs that share it, including over a reference or a line break; code is written
 innermost; edge whitespace moves outside bold, italic and strikethrough, which
 CommonMark cannot close beside a space; and a letter that would stop a delimiter
-from closing becomes a character reference (`**Note:**&#x74;ext`). Reading a body
-and writing it back is then stable. The
+from closing becomes a character reference (`**Note:**&#x74;ext`). Markdown has no syntax for
+underline, highlight, superscript and subscript, so they are bare `<u>`,
+`<mark>`, `<sup>` and `<sub>` pairs, which import reads back; a tag with
+attributes or without its partner inside the same emphasis or link stays text,
+and literal text that looks like one is escaped. Reading a body
+and writing it back is then stable. Agent authorship has no Markdown
+form and leaves only its words. The
 [mark-runs fixture](fixtures/markdown-mark-runs.json) holds the shared cases.
 One shape has no reliable CommonMark form: italic and bold that begin or end at
 the same point beside other text with no space between them.
