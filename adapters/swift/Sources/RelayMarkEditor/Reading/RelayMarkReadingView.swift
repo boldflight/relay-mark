@@ -98,6 +98,9 @@ struct RelayMarkReadingPlace: Equatable {
     var delta = 0
     /// The passage the reader last went to, while its first line stays at the top.
     var chosen: String?
+    /// Where the visible top was once the place was put back. The place stands
+    /// until someone scrolls away from there.
+    var restoredTop: CGFloat?
 }
 
 extension RelayMarkReadingTextSurface {
@@ -116,6 +119,7 @@ extension RelayMarkReadingTextSurface {
         position.pending = nil
         guard let start = reading.ranges(of: pending.target).first else { return }
         if case .passage(let name) = pending.target { place.chosen = name } else { place.chosen = nil }
+        place.restoredTop = nil
         align(start.location, animated: pending.animated)
         if !pending.animated { report() }
     }
@@ -155,8 +159,12 @@ extension RelayMarkReadingTextSurface {
         guard isLaidOut, let line = reading.line(below: visibleTop - containerOrigin.y, in: readingManager) else { return }
         let passage = reading.passage(at: line, preferring: place.chosen)
         let start = passage.flatMap { reading.ranges(of: .passage($0.name)).first?.location }
-        place = RelayMarkReadingPlace(offset: line.location, passage: passage?.name, delta: max(0, line.location - (start ?? 0)),
-                                      chosen: place.chosen == passage?.name ? place.chosen : nil)
+        // The line that shows the place starts elsewhere at each width: taking its
+        // start for the place would move the reader back with every change.
+        if place.restoredTop != visibleTop {
+            place = RelayMarkReadingPlace(offset: line.location, passage: passage?.name, delta: max(0, line.location - (start ?? 0)),
+                                          chosen: place.chosen == passage?.name ? place.chosen : nil)
+        }
         // Before the first passage there is none to name.
         let top = start.map { $0 < NSMaxRange(line) } == true ? passage : nil
         if let position, position.top != top { position.top = top }
@@ -167,6 +175,7 @@ extension RelayMarkReadingTextSurface {
         guard readingLayout == .viewport, isLaidOut, place.offset > 0 else { return }
         let start = place.passage.flatMap { reading.ranges(of: .passage($0)).first?.location }
         align(min(start.map { $0 + place.delta } ?? place.offset, max(0, readingStorage.length - 1)))
+        place.restoredTop = visibleTop
     }
 
     /// Activates a link at a view range, or false when nothing took it.
@@ -493,6 +502,21 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         let horizontal = max(insets.horizontal, maximumLineWidth.map { (width - $0) / 2 } ?? 0)
         let inset = UIEdgeInsets(top: insets.top, left: horizontal, bottom: insets.bottom, right: horizontal)
         if textContainerInset != inset { textContainerInset = inset }
+    }
+
+    /// UIKit gives an animated resize its own scroll position back when the
+    /// animation ends, after the place was restored. The size changes at once
+    /// instead; a move without a new size still animates.
+    override var frame: CGRect {
+        get { super.frame }
+        set { resize(to: newValue.size) { super.frame = newValue } }
+    }
+    override var bounds: CGRect {
+        get { super.bounds }
+        set { resize(to: newValue.size) { super.bounds = newValue } }
+    }
+    private func resize(to size: CGSize, _ change: () -> Void) {
+        if size == super.bounds.size { change() } else { UIView.performWithoutAnimation(change) }
     }
 
     override func layoutSubviews() {

@@ -83,6 +83,11 @@ struct RelayMarkReadingTests {
             }
         }
 
+        /// The characters of the line at the top.
+        func topLine() throws -> NSRange {
+            try #require(text.reading.line(below: text.visibleTop - text.containerOrigin.y, in: text.readingManager))
+        }
+
         func attribute(_ key: NSAttributedString.Key, of words: String) throws -> Any? {
             let range = (text.readingStorage.string as NSString).range(of: words)
             try #require(range.location != NSNotFound, "\(words)")
@@ -295,6 +300,56 @@ struct RelayMarkReadingTests {
         try expectPlace("line width")
     }
 
+    // Bug caught: each new width taking the start of the line it restored for the
+    // reader's place, so folding and unfolding a phone, or dragging a window's
+    // edge, crept back through the book.
+    @Test func changingTheWidthAgainAndAgainDoesNotMoveThePlace() throws {
+        let shown = Shown(try Self.book(chapters: 30), size: CGSize(width: 420, height: 700), insets: .init(top: 20, horizontal: 20, bottom: 700))
+        shown.position.scroll(to: "B.24.5")
+        shown.settle()
+        // The reader scrolls on into the verse, to a line no verse starts in.
+        let line = try #require(shown.position.frames(of: "B.24.5").dropLast().last)
+        shown.text.scroll(top: line.minY, animated: false)
+        shown.settle()
+        let place = try shown.topLine()
+        #expect(NSLocationInRange(place.location, shown.text.reading.ranges(of: .passage("B.24.5"))[0]))
+        for round in 1...4 {
+            for width in [530.0, 860, 610, 420] {
+                shown.resize(CGSize(width: width, height: 700))
+                shown.settle()
+                #expect(NSLocationInRange(place.location, try shown.topLine()), "round \(round), \(width) wide")
+            }
+            #expect(try shown.topLine() == place, "round \(round)")
+        }
+        // The place follows the reader again from where they scroll to.
+        shown.position.scroll(to: "B.3.4")
+        shown.resize(CGSize(width: 860, height: 700))
+        shown.settle()
+        #expect(shown.position.top?.name == "B.3.4")
+    }
+
+    #if os(iOS)
+    // Bug caught: UIKit putting its own scroll position back when an animated
+    // resize ends, so turning a phone to landscape and back moved Genesis 24:7 to
+    // 24:5. Only the text is resized here: animating the test's window hides it.
+    @Test func turningThePhoneKeepsThePlace() async throws {
+        let shown = Shown(try Self.book(chapters: 30), size: CGSize(width: 420, height: 800), insets: .init(top: 0, horizontal: 20, bottom: 700))
+        shown.position.scroll(to: "B.24.5")
+        shown.settle()
+        for size in [CGSize(width: 800, height: 420), CGSize(width: 420, height: 800)] {
+            await withCheckedContinuation { done in
+                UIView.animate(withDuration: 0.2) {
+                    shown.text.frame.size = size
+                    shown.text.layoutIfNeeded()
+                } completion: { _ in done.resume() }
+            }
+            shown.settle()
+            #expect(shown.position.top?.name == "B.24.5", "\(size)")
+            #expect(abs(try #require(shown.position.frames(of: "B.24.5").first).minY - shown.text.visibleTop) < 2, "\(size)")
+        }
+    }
+    #endif
+
     // Bug caught: the last verse measured where TextKit had guessed it, so going
     // to it opened chapter 35; and a height that lagged behind the text stopping
     // the last page's scroll in chapter 34.
@@ -303,15 +358,16 @@ struct RelayMarkReadingTests {
         shown.position.scroll(to: "B.50.30")
         shown.settle()
         #expect(try #require(shown.position.frames(of: "B.50.30").last).maxY <= shown.text.visibleTop + 700)
+        // A wider page ends higher up, so an earlier verse is at its top; the reader's own verse stays in sight and comes back.
+        let verse = try #require(shown.position.top?.name)
+        #expect(verse.hasPrefix("B.50."))
         for width in [860.0, 420, 860, 420] {
-            let verse = try #require(shown.position.top?.name)
-            #expect(verse.hasPrefix("B.50."), "before \(width)")
             shown.resize(CGSize(width: width, height: 700))
             shown.settle()
             let lines = shown.position.frames(of: verse), top = shown.text.visibleTop
             #expect(try #require(lines.first).minY < top + 700 && #require(lines.last).maxY > top, "\(width)")
         }
-        #expect(shown.position.top?.name.hasPrefix("B.50.") == true)
+        #expect(shown.position.top?.name == verse)
     }
 
     // Bug caught: a second, private idea of where a verse is, that marks and comments could not share.
