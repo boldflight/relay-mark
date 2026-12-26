@@ -1,12 +1,13 @@
 // bun scripts/collaboration-markdown-block-v3-fixture.mjs /absolute/web/assets --write|--check
 // Uses the installed community TipTap schema, UniqueID attributes, y-tiptap, and Yjs.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { proseMirrorToRelayMark, relayMarkToProseMirror } from '../src/document-adapter.js';
 import { validateDocument } from '../src/validator.js';
 import { validateJSONSchema } from '../src/json-schema.js';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) {
@@ -18,7 +19,7 @@ const { getSchema } = await esm('@tiptap/core/dist/index.js');
 const { default: StarterKit } = await esm('@tiptap/starter-kit/dist/index.js');
 const { UniqueID } = await esm('@tiptap/extension-unique-id/dist/index.js');
 const { TableKit } = await esm('@tiptap/extension-table/dist/index.js');
-const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/y-tiptap.js');
+const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/index.js');
 const Y = await esm('yjs/dist/yjs.mjs');
 const { PaperHeading } = await import(pathToFileURL(join(assets, 'js/editors/extensions/paper-heading.js')));
 
@@ -74,9 +75,8 @@ const fixture = { fixture_version: 1, root: 'default', client_id: doc.clientID,
   source: 'Community TipTap StarterKit/PaperHeading/UniqueID + y-tiptap + Yjs',
   normalized, expected_ast: expectedAST, update };
 const path = new URL('../spec/relaymark/collaboration/fixtures/markdown-blocks-v3-draft.json', import.meta.url);
-const encoded = `${JSON.stringify(fixture, null, 2)}\n`;
-if (mode === '--write') await writeFile(path, encoded);
-else assert.equal(await readFile(path, 'utf8'), encoded);
+await writeOrCheckFixture(mode === '--write', [path,
+  new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/markdown-blocks-v3-draft.json', import.meta.url)], fixture);
 console.log(`Community v3 Markdown-block fixture ${mode === '--write' ? 'written' : 'matches'}`);
 doc.destroy();
 replay.destroy();

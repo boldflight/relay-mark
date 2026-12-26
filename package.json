@@ -13,6 +13,7 @@
     "test:adapters": "bun run test:swift && bun run test:elixir",
     "conformance": "bun bin/relaymark.mjs conformance spec/relaymark/conformance/suite.json",
     "check:contract": "bun scripts/check-contract-version.mjs",
+    "check:fixtures": "bun scripts/check-web-fixtures.mjs",
     "check": "bun run check:contract && bun run test && bun run conformance && bun run test:adapters",
     "build:collaboration": "bun scripts/build-collaboration.mjs"
   },

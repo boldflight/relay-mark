@@ -1,5 +1,5 @@
 // bun scripts/collaboration-agent-suggestion-v3-fixture.mjs /absolute/web/assets --write|--check
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -7,6 +7,7 @@ import { proseMirrorToRelayMark, relayMarkToProseMirror } from '../src/document-
 import { serializeRelayMark } from '../src/serializer.js';
 import { validateDocument } from '../src/validator.js';
 import { validateJSONSchema } from '../src/json-schema.js';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) {
@@ -15,7 +16,7 @@ if (!assetsInput || !['--write', '--check'].includes(mode)) {
 const assets = resolve(assetsInput);
 const esm = file => import(pathToFileURL(join(assets, 'node_modules', file)));
 const { getSchema } = await esm('@tiptap/core/dist/index.js');
-const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/y-tiptap.js');
+const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/index.js');
 const Y = await esm('yjs/dist/yjs.mjs');
 const { getCoreExtensions } = await import(pathToFileURL(join(assets, 'js/editors/extensions/core.js')));
 const schema = getSchema(getCoreExtensions({ collaborative: true,
@@ -38,7 +39,8 @@ const replay = new Y.Doc();
 Y.applyUpdate(replay, Buffer.from(update, 'base64'));
 assert.deepEqual(JSON.parse(JSON.stringify(schema.nodeFromJSON(yDocToProsemirrorJSON(replay, 'default')).toJSON())), normalized);
 const expectedAST = proseMirrorToRelayMark(normalized);
-assert.deepEqual(relayMarkToProseMirror(expectedAST), normalized);
+// Compared as the editor reads it back: the adapter omits attributes left at their default.
+assert.deepEqual(JSON.parse(JSON.stringify(schema.nodeFromJSON(relayMarkToProseMirror(expectedAST)).toJSON())), normalized);
 const schemaPath = new URL('../spec/relaymark/schemas/relaymark-document.schema.json', import.meta.url);
 assert.deepEqual(validateDocument(expectedAST), []);
 assert.deepEqual(validateJSONSchema(expectedAST, JSON.parse(await readFile(schemaPath, 'utf8')), schemaPath.pathname), []);
@@ -46,14 +48,10 @@ const authoredSource = serializeRelayMark(expectedAST);
 const fixture = { fixture_version: 1, root: 'default', client_id: doc.clientID,
   source: 'Relay v3 TipTap AgentSuggestion + community y-tiptap/Yjs',
   normalized, expected_ast: expectedAST, authored_source: authoredSource, update };
-const output = `${JSON.stringify(fixture, null, 2)}\n`;
-for (const path of [
+await writeOrCheckFixture(mode === '--write', [
   new URL('../spec/relaymark/collaboration/fixtures/agent-suggestion-v3-draft.json', import.meta.url),
   new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/agent-suggestion-v3-draft.json', import.meta.url)
-]) {
-  if (mode === '--write') await writeFile(path, output);
-  else assert.equal(await readFile(path, 'utf8'), output);
-}
+], fixture);
 console.log(`Community v3 AgentSuggestion fixture ${mode === '--write' ? 'written' : 'matches'}`);
 doc.destroy();
 replay.destroy();

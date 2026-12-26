@@ -16,7 +16,7 @@ try {
  await writeFile(entry, `import {Editor} from ${mod('@tiptap/core/dist/index.js')};
 import StarterKit from ${mod('@tiptap/starter-kit/dist/index.js')};
 import Collaboration from ${mod('@tiptap/extension-collaboration/dist/index.js')};
-import {prosemirrorJSONToYDoc} from ${mod('@tiptap/y-tiptap/dist/y-tiptap.js')};
+import {prosemirrorJSONToYDoc} from ${mod('@tiptap/y-tiptap/dist/index.js')};
 import * as Y from ${mod('yjs/dist/yjs.mjs')};
 const initial='Quoted 🌍 text';
 const inserted='Ω ';

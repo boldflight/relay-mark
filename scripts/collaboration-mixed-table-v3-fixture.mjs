@@ -4,10 +4,11 @@
 // bun scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --check
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const assets = process.argv[2];
 const mode = process.argv[3];
@@ -15,7 +16,8 @@ if (!assets || !['--write', '--check'].includes(mode)) {
   throw new Error('Usage: bun scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --write|--check');
 }
 // Reviewed regeneration pins; retain the fixture's original provenance below.
-for (const [name, version] of Object.entries({
+// A check compares the output itself, whatever is installed.
+if (mode === '--write') for (const [name, version] of Object.entries({
   '@tiptap/core': '3.31.3', '@tiptap/starter-kit': '3.31.3',
   '@tiptap/extension-table': '3.31.3', '@tiptap/extension-unique-id': '3.31.3',
   '@tiptap/y-tiptap': '3.0.9', yjs: '13.6.33',
@@ -72,8 +74,7 @@ const fixture = {
   raw,
   normalized,
 };
-const encoded = `${JSON.stringify(fixture, null, 2)}\n`;
-if (mode === '--write') writeFileSync(outputPath, encoded);
-else assert.equal(readFileSync(outputPath, 'utf8'), encoded);
+await writeOrCheckFixture(mode === '--write', [outputPath,
+  new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/table-mixed-v3-draft.json', import.meta.url)], fixture);
 console.log(`Mixed Yjs table fixture ${mode === '--write' ? 'written' : 'verified'}`);
 doc.destroy();

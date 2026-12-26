@@ -1,11 +1,13 @@
 // bun scripts/collaboration-list-v3-operations-probe.mjs /absolute/web/assets --write|--check
 // Browser fixture for interior Return and empty-item exit, plus an indent/outdent probe.
 import { createRequire } from 'node:module';
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import assert from 'node:assert/strict';
 import { proseMirrorToRelayMark } from '../src/document-adapter.js';
+import { webPackages } from './web-packages.mjs';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) throw new Error('assets path and --write|--check required');
@@ -19,7 +21,7 @@ try {
   const entry = join(temp, 'entry.js');
   await writeFile(entry, `import {Editor} from ${mod('@tiptap/core/dist/index.js')};
 import Collaboration from ${mod('@tiptap/extension-collaboration/dist/index.js')};
-import {prosemirrorToYXmlFragment} from ${mod('@tiptap/y-tiptap/dist/y-tiptap.js')};
+import {prosemirrorToYXmlFragment} from ${mod('@tiptap/y-tiptap/dist/index.js')};
 import * as Y from ${mod('yjs/dist/yjs.mjs')};
 import {getCoreExtensions} from ${JSON.stringify(join(assets, 'js/editors/extensions/core.js'))};
 const b=n=>'b0000000000004000800000000000'+n.toString(16).padStart(4,'0');
@@ -69,7 +71,7 @@ for(const scenario of scenarios){
  editor.destroy();doc.destroy();
 }
 window.fixture=out;`);
-  const build = await Bun.build({ entrypoints: [entry], target: 'browser' });
+  const build = await Bun.build({ entrypoints: [entry], target: 'browser', plugins: [webPackages(assets)] });
   assert.ok(build.success, JSON.stringify(build.logs));
   const js = await build.outputs[0].text();
   server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: request => {
@@ -99,7 +101,5 @@ window.fixture=out;`);
     }
   }
   const path = new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/list-operations-v3.json', import.meta.url);
-  const output = `${JSON.stringify(fixture, null, 2)}\n`;
-  if (mode === '--write') await writeFile(path, output);
-  else assert.equal(await readFile(path, 'utf8'), output);
+  await writeOrCheckFixture(mode === '--write', [path], fixture);
 } finally { await browser?.close(); server?.stop(true); await rm(temp, { recursive: true, force: true }); }

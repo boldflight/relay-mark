@@ -1,5 +1,5 @@
 // bun scripts/collaboration-paper-controls-v3-fixture.mjs /absolute/web/assets --write|--check
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -7,6 +7,7 @@ import { proseMirrorToRelayMark, relayMarkToProseMirror } from '../src/document-
 import { serializeRelayMark } from '../src/serializer.js';
 import { validateDocument } from '../src/validator.js';
 import { validateJSONSchema } from '../src/json-schema.js';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) {
@@ -16,7 +17,7 @@ const assets = resolve(assetsInput);
 const esm = file => import(pathToFileURL(join(assets, 'node_modules', file)));
 const { getSchema, Extension } = await esm('@tiptap/core/dist/index.js');
 const { default: StarterKit } = await esm('@tiptap/starter-kit/dist/index.js');
-const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/y-tiptap.js');
+const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/index.js');
 const Y = await esm('yjs/dist/yjs.mjs');
 const { PaperButton, PaperAnchor, PaperConnection } = await import(pathToFileURL(join(assets, 'js/editors/extensions/paper-controls.js')));
 
@@ -52,14 +53,10 @@ const authoredSource = serializeRelayMark(expectedAST);
 const fixture = { fixture_version: 1, root: 'default', client_id: doc.clientID,
   source: 'Relay TipTap PaperButton/PaperAnchor/PaperConnection + community y-tiptap/Yjs',
   normalized, expected_ast: expectedAST, authored_source: authoredSource, update };
-const output = `${JSON.stringify(fixture, null, 2)}\n`;
-for (const path of [
+await writeOrCheckFixture(mode === '--write', [
   new URL('../spec/relaymark/collaboration/fixtures/paper-controls-v3-draft.json', import.meta.url),
   new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/paper-controls-v3-draft.json', import.meta.url)
-]) {
-  if (mode === '--write') await writeFile(path, output);
-  else assert.equal(await readFile(path, 'utf8'), output);
-}
+], fixture);
 console.log(`Community v3 Paper controls fixture ${mode === '--write' ? 'written' : 'matches'}`);
 doc.destroy();
 replay.destroy();

@@ -17,7 +17,7 @@ try {
 import StarterKit from ${mod('@tiptap/starter-kit/dist/index.js')};
 import {CollaborativeLink} from ${JSON.stringify(join(assets,'js/editors/extensions/collaborative-link.js'))};
 import {PaperHeading} from ${JSON.stringify(join(assets,'js/editors/extensions/paper-heading.js'))};
-import {prosemirrorJSONToYDoc} from ${mod('@tiptap/y-tiptap/dist/y-tiptap.js')};
+import {prosemirrorJSONToYDoc} from ${mod('@tiptap/y-tiptap/dist/index.js')};
 import * as Y from ${mod('yjs/dist/yjs.mjs')};
 const label='Linked 🌍 text';
 const text={type:'text',text:label,marks:[{type:'bold'}]};

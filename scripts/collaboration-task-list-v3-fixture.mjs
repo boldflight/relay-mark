@@ -1,12 +1,13 @@
 // bun scripts/collaboration-task-list-v3-fixture.mjs /absolute/web/assets --write|--check
 // Generate a draft fixture with the installed community TipTap schema and Yjs converter.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { proseMirrorToRelayMark, relayMarkToProseMirror } from '../src/document-adapter.js';
 import { validateDocument } from '../src/validator.js';
 import { validateJSONSchema } from '../src/json-schema.js';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) {
@@ -18,7 +19,7 @@ const { getSchema, Extension } = await esm('@tiptap/core/dist/index.js');
 const { default: StarterKit } = await esm('@tiptap/starter-kit/dist/index.js');
 const { default: TaskList } = await esm('@tiptap/extension-task-list/dist/index.js');
 const { default: TaskItem } = await esm('@tiptap/extension-task-item/dist/index.js');
-const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/y-tiptap.js');
+const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/index.js');
 const Y = await esm('yjs/dist/yjs.mjs');
 
 const LinkedTaskItem = TaskItem.extend({
@@ -76,9 +77,8 @@ const fixture = { fixture_version: 1, root: 'default', client_id: doc.clientID,
   source: 'Community TipTap StarterKit/TaskList/TaskItem with RelayMark identity attributes + y-tiptap + Yjs',
   linked_entity_id: linkedEntityId, normalized, expected_ast: expectedAST, update };
 const path = new URL('../spec/relaymark/collaboration/fixtures/task-list-v3-draft.json', import.meta.url);
-const encoded = `${JSON.stringify(fixture, null, 2)}\n`;
-if (mode === '--write') await writeFile(path, encoded);
-else assert.equal(await readFile(path, 'utf8'), encoded);
+await writeOrCheckFixture(mode === '--write', [path,
+  new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/task-list-v3-draft.json', import.meta.url)], fixture);
 // A second real community update exercises the bounded native task editor.
 // The richer fixture above remains the portable read/projection contract.
 const flatRaw = { type: 'doc', content: [tasks(
@@ -97,9 +97,8 @@ const flatFixture = { fixture_version: 1, root: 'default', client_id: flatDoc.cl
   source: fixture.source, linked_entity_id: linkedEntityId,
   normalized: flatNormalized, expected_ast: flatAST, update: flatUpdate };
 const flatPath = new URL('../spec/relaymark/collaboration/fixtures/task-list-flat-v3-draft.json', import.meta.url);
-const flatEncoded = `${JSON.stringify(flatFixture, null, 2)}\n`;
-if (mode === '--write') await writeFile(flatPath, flatEncoded);
-else assert.equal(await readFile(flatPath, 'utf8'), flatEncoded);
+await writeOrCheckFixture(mode === '--write', [flatPath,
+  new URL('../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/task-list-flat-v3-draft.json', import.meta.url)], flatFixture);
 console.log(`Community v3 task-list fixture ${mode === '--write' ? 'written' : 'matches'}`);
 doc.destroy();
 replay.destroy();

@@ -29,6 +29,14 @@ Why it exists: relay_mark_elixir 0.7.5 was published from a primary checkout who
 
 Also run the full checks once on the release commit: `bun run test`, `bun run conformance`, `bun run check:contract`, `cargo test -j 4 --workspace`, `cd adapters/elixir && mix test`, and `RELAYMARK_LOCAL_ENGINE=1 xcrun swift test -j 4` after `scripts/build-swift-engine.zsh`.
 
+Then compare the fixtures made with the web editor against the web app that will adopt the release, with its packages installed:
+
+```sh
+bun run check:fixtures /absolute/path/to/web/assets
+```
+
+It regenerates each fixture in memory, writes nothing and takes a few seconds; two checks open a headless Chromium. `DRIFT` names the fixture and the fields that changed: decide whether the web or RelayMark is right before regenerating with that script's `--write`. `ERROR` means the check could not run, usually because a web package moved or was renamed; fix the script. This repository's CI cannot run it, because the web app is not public.
+
 ## A. relay_mark_elixir to Hex
 
 The release commit bumps `@version` in `adapters/elixir/mix.exs` and adds its `adapters/elixir/CHANGELOG.md` entry. From the same fresh worktree:

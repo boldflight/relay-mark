@@ -1,12 +1,13 @@
 // bun scripts/collaboration-inline-v3-fixture.mjs /absolute/web/assets --write|--check|--write-offered|--check-offered
 // Uses installed community TipTap StarterKit, y-tiptap and Yjs with stable block IDs.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { proseMirrorToRelayMark, relayMarkToProseMirror } from '../src/document-adapter.js';
 import { validateDocument } from '../src/validator.js';
 import { validateJSONSchema } from '../src/json-schema.js';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check', '--write-offered', '--check-offered'].includes(mode)) {
@@ -18,7 +19,7 @@ const assets = resolve(assetsInput);
 const esm = file => import(pathToFileURL(join(assets, 'node_modules', file)));
 const { getSchema, Extension } = await esm('@tiptap/core/dist/index.js');
 const { default: StarterKit } = await esm('@tiptap/starter-kit/dist/index.js');
-const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/y-tiptap.js');
+const { prosemirrorToYXmlFragment, yDocToProsemirrorJSON } = await esm('@tiptap/y-tiptap/dist/index.js');
 const Y = await esm('yjs/dist/yjs.mjs');
 const { default: Highlight } = await esm('@tiptap/extension-highlight/dist/index.js');
 const { default: Superscript } = await esm('@tiptap/extension-superscript/dist/index.js');
@@ -82,15 +83,11 @@ assert.deepEqual(relayMarkToProseMirror(expectedAST), normalized);
 const fixture = { fixture_version: 1, root: 'default', client_id: doc.clientID,
   source: `Community TipTap StarterKit/PaperHeading${offered ? '/Highlight/Superscript/Subscript' : ''} + stable relaymarkId attrs + y-tiptap + Yjs`, normalized,
   expected_ast: expectedAST, update };
-const output = `${JSON.stringify(fixture, null, 2)}\n`;
 const filename = offered ? 'inline-offered-marks-v3-draft.json' : 'inline-marks-v3-draft.json';
-for (const path of [
+await writeOrCheckFixture(writing, [
   new URL(`../spec/relaymark/collaboration/fixtures/${filename}`, import.meta.url),
   new URL(`../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/${filename}`, import.meta.url)
-]) {
-  if (writing) await writeFile(path, output);
-  else assert.equal(await readFile(path, 'utf8'), output);
-}
+], fixture);
 console.log(`Community v3 inline fixture ${writing ? 'written' : 'matches'}`);
 doc.destroy();
 replay.destroy();

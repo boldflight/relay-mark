@@ -3,9 +3,9 @@
 // unmerged row/column insertion. This does not enroll the v3 schema.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { proseMirrorToRelayMark } from '../src/document-adapter.js';
+import { writeOrCheckFixture } from './fixture-files.mjs';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) throw Error('assets path and --write|--check required');
@@ -117,9 +117,7 @@ const columnFixture = { source: fixture.source, command: 'addColumnAfter',
 columnEditor.destroy(); columnDoc.destroy();
 for (const [name, value] of [['row', fixture], ['column', columnFixture]]) {
   const path = new URL(`../adapters/swift/Tests/RelayMarkNativeCollaborationTests/Fixtures/table-add-${name}-v3.json`, import.meta.url);
-  const encoded = `${JSON.stringify(value, null, 2)}\n`;
-  if (mode === '--write') writeFileSync(path, encoded);
-  else assert.equal(readFileSync(path, 'utf8'), encoded);
+  await writeOrCheckFixture(mode === '--write', [path], value);
 }
 editor.destroy(); doc.destroy(); dom.window.close();
 console.log(`Community table additions ${mode === '--write' ? 'written' : 'verified'}`);
