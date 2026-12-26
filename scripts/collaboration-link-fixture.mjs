@@ -1,3 +1,4 @@
+// Cannot run: needs the web's js/editors/extensions/collaborative-link.js, removed October 4, 2026. links-v1.json stays in use.
 // bun scripts/collaboration-link-fixture.mjs /absolute/path/to/web/assets
 // Actual Chromium editor + community StarterKit schema and Yjs.
 import {createRequire} from 'node:module';

@@ -5,6 +5,9 @@
   "source": "Relay v3 TipTap AgentSuggestion + community y-tiptap/Yjs",
   "normalized": {
     "type": "doc",
+    "attrs": {
+      "relaymark": {}
+    },
     "content": [
       {
         "type": "paragraph",

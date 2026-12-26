@@ -1,3 +1,4 @@
+// Cannot run: needs the web's tiptap-markdown 0.9.0, removed October 6, 2026, and the TipTap 3.30.2 set below. table-experimental.json stays in use.
 // Experimental community-schema evidence, not a Relay authored-v1 extension.
 // bun scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets [native-output.json]
 import { createRequire } from 'node:module';

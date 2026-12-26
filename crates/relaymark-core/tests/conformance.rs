@@ -185,7 +185,17 @@ fn collaboration_fixtures() {
 
 fn round_trip(pm: &Value, ast: &Value, name: &str) {
     same(&rm::prosemirror_to_document(pm).unwrap_or_else(|e| panic!("{name}: {e}")), ast, &format!("{name}: ProseMirror to document"));
-    same(&rm::document_to_prosemirror(ast).unwrap_or_else(|e| panic!("{name}: {e}")), pm, &format!("{name}: document to ProseMirror"));
+    let mut back = rm::document_to_prosemirror(ast).unwrap_or_else(|e| panic!("{name}: {e}"));
+    // The web editor writes the document's default attributes; the adapter omits them. Compare as the editor reads it back.
+    if pm.get("attrs").is_some() {
+        let doc = rm::editor_schema()["nodes"].as_array().and_then(|nodes| nodes.iter().find(|n| n["name"] == "doc")).expect("doc node");
+        for (key, spec) in doc["attrs"].as_object().expect("doc attributes") {
+            if back["attrs"].get(key).is_none() {
+                back["attrs"][key] = spec["default"].clone();
+            }
+        }
+    }
+    same(&back, pm, &format!("{name}: document to ProseMirror"));
     let snapshot = rm::document_to_snapshot(ast).unwrap_or_else(|e| panic!("{name}: {e}"));
     same(&rm::snapshot_to_document(&snapshot).unwrap_or_else(|e| panic!("{name}: {e}")), ast, &format!("{name}: snapshot round trip"));
 }
