@@ -911,15 +911,7 @@
     {
       "name": "code",
       "excludes": [
-        "link",
-        "bold",
-        "code",
-        "italic",
-        "strike",
-        "underline",
-        "highlight",
-        "superscript",
-        "subscript"
+        "code"
       ],
       "code": true
     },

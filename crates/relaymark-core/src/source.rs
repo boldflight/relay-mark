@@ -12,6 +12,7 @@ use crate::inline::{TEXT_MARKS, build_entity_reference_source, map_inline, parse
 use crate::json::{self, Map};
 use crate::jsre::js_regex;
 use crate::links::{link_attributes, safe_image_source, safe_link_href};
+use crate::markdown_runs::inline_markdown;
 use crate::mdurl;
 use crate::registry::{directive_for_name, directive_for_type, directive_node_for_type};
 use crate::snapshot::{normalize_document, normalize_owned_document};
@@ -1048,7 +1049,7 @@ impl Converter<'_> {
                         }
                         None => code.literal.clone(),
                     };
-                    runs.push(Run::Code(literal));
+                    runs.push(Run::Code { text: literal, marks: marks.to_vec() });
                 }
                 NodeValue::HtmlInline(html) => runs.push(Run::Html { text: self.raw_inline(node).unwrap_or(html), marks: marks.to_vec() }),
                 NodeValue::Emph => runs.extend(self.runs(node, &with_mark(marks, json!({"type": "italic"})))?),
@@ -1336,7 +1337,7 @@ fn alt_text<'a>(node: &'a AstNode<'a>) -> String {
 enum Run {
     Text { text: String, marks: Vec<Value>, verbatim: Vec<(usize, bool)>, end: Option<(usize, usize)>, separate: bool },
     Html { text: String, marks: Vec<Value> },
-    Code(String),
+    Code { text: String, marks: Vec<Value> },
     Atom(Value),
     Image { src: String, alt: String, title: Value, nested: bool },
 }
@@ -1605,7 +1606,7 @@ fn inline(runs: Vec<Run>) -> Result<Vec<Value>> {
                     output.push(marked_text(&text, &marks)?);
                 }
             }
-            Run::Code(text) => output.push(map_inline(&json!({"type": "text", "text": text, "marks": [{"type": "code"}]}))?),
+            Run::Code { text, marks } => output.push(marked_text(&text, &with_mark(&marks, json!({"type": "code"})))?),
             Run::Atom(atom) => output.push(atom),
             Run::Image { .. } => bail!("Marked or linked inline image requires explicit authored media semantics"),
         }
@@ -1862,56 +1863,6 @@ pub fn project_markdown(document: &Value) -> Result<String> {
     }
     let parts = blocks.iter().map(markdown).collect::<Result<Vec<_>>>()?;
     Ok(parts.join("\n\n") + "\n")
-}
-
-fn escape_markdown(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        if matches!(c, '\\' | '`' | '*' | '_' | '[' | ']' | '{' | '}') {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out
-}
-
-pub fn inline_markdown(nodes: &[Value]) -> Result<String> {
-    let mut out = String::new();
-    for node in nodes {
-        let kind = node["type"].as_str().unwrap_or_default();
-        let children = || node["content"].as_array().map(Vec::as_slice).unwrap_or(&[]);
-        match kind {
-            "text" => out.push_str(&escape_markdown(node["text"].as_str().unwrap_or_default())),
-            "hard_break" => out.push_str("  \n"),
-            "relay.entity_ref" | "relay.tag_ref" => out.push_str(node["props"]["source"].as_str().unwrap_or("undefined")),
-            "link" => {
-                let title = node.get("props").and_then(|p| p.get("title")).filter(|t| !t.is_null());
-                let title = title.map(|t| format!(" {}", json::stringify(t))).unwrap_or_default();
-                out.push_str(&format!("[{}]({}{title})", inline_markdown(children())?, node["href"].as_str().unwrap_or_default()));
-            }
-            "code_span" => {
-                let text = children().first().and_then(|c| c["text"].as_str()).unwrap_or_default();
-                let fence = "`".repeat(longest_ticks(text) + 1);
-                out.push_str(&format!("{fence}{text}{fence}"));
-            }
-            "ai_authored" => out.push_str(&inline_markdown(children())?),
-            _ => {
-                let delimiter = match kind {
-                    "strong" => "**",
-                    "emphasis" => "*",
-                    "strikethrough" => "~~",
-                    "underline" => "<u>",
-                    "highlight" => "<mark>",
-                    "superscript" => "<sup>",
-                    "subscript" => "<sub>",
-                    _ => bail!("Unsupported inline projection"),
-                };
-                let closing = if delimiter.starts_with('<') { delimiter.replacen('<', "</", 1) } else { delimiter.to_owned() };
-                out.push_str(&format!("{delimiter}{}{closing}", inline_markdown(children())?));
-            }
-        }
-    }
-    Ok(out)
 }
 
 fn block_markdown_list(nodes: &[Value], separator: &str) -> Result<String> {

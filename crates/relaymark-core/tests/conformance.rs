@@ -213,6 +213,22 @@ fn check_collaboration_fixture(name: &str) {
             assert_eq!(text(rm::render_html(&f["ast"])), f["html"].as_str().unwrap_or_default(), "{name}: HTML");
             assert_eq!(text(rm::project_markdown(&f["ast"])), f["markdown"].as_str().unwrap_or_default(), "{name}: Markdown");
         }
+        "markdown-mark-runs.json" => {
+            let read = |markdown: &str| ok(rm::import::source(markdown, "mark-runs"))["document"].clone();
+            let id = "b9712027d18db448e8514cea7c215d6f7";
+            for case in f["cases"].as_array().into_iter().flatten() {
+                let label = format!("{name}: {}", case["name"]);
+                let ast = read(case["markdown"].as_str().unwrap_or_default());
+                same(&ok(rm::document_to_prosemirror(&ast))["content"][0]["content"], &case["content"], &label);
+                assert_eq!(text(rm::project_markdown(&ast)).trim_end(), case["markdown"], "{label}");
+            }
+            for case in f["edge_whitespace"].as_array().into_iter().flatten() {
+                let doc = json!({"type": "doc", "content": [{"type": "paragraph", "attrs": {"relaymarkId": id}, "content": case["content"]}]});
+                let once = text(rm::project_markdown(&ok(rm::prosemirror_to_document(&doc))));
+                assert_eq!(once.trim_end(), case["projected"], "{name}: {}", case["name"]);
+                assert_eq!(text(rm::project_markdown(&read(&once))), once, "{name}: {}", case["name"]);
+            }
+        }
         "inline-atoms-v3-draft.json" => {
             let ast = ok(rm::prosemirror_to_document(&f["normalized"]));
             same(&ast, &f["expected_ast"], name);

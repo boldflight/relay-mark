@@ -18,7 +18,7 @@ test('Safari: headings, b and i, inline code, links, lists and a styled paragrap
  // The paragraph carries font-weight: 600 inline, so all of it is bold, as in the web
  // editor; WebKit writes the spaces between elements as non-breaking spaces.
  assert.deepEqual(runs(slice.content[1]),[['A\u00a0bold\u00a0start,\u00a0','bold'],['italic','bold+italic'],['\u00a0words,\u00a0','bold'],
-  ['inline code','code'],['\u00a0and\u00a0','bold'],['a link','bold+link'],['.','bold']]);
+  ['inline code','bold+code'],['\u00a0and\u00a0','bold'],['a link','bold+link'],['.','bold']]);
  assert.equal(slice.content[1].content.find(node=>node.text==='a link').marks.find(mark=>mark.type==='link').attrs.href,'https://example.com/docs');
  assert.equal(slice.content[3].attrs.start,3);
  assert.deepEqual(normalizations,[{operation:'import_foreign_clipboard_html',source:'clipboard_html'}]);

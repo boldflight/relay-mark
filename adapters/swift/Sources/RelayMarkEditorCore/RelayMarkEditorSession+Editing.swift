@@ -681,12 +681,11 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
     }
 
     enum LinkEditFailure: LocalizedError {
-        case selectionChanged, unsupportedDestination, incompatibleCode
+        case selectionChanged, unsupportedDestination
         var errorDescription: String? {
             switch self {
             case .selectionChanged: "The paper or selection changed. Select the text and open Link again."
             case .unsupportedDestination: "Use an absolute http, https, mailto, or canonical relay:entity/UUID link."
-            case .incompatibleCode: "Remove inline code before adding a link."
             }
         }
     }
@@ -766,7 +765,7 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
                 pending = RelayMarkLocalTransaction(id: try preparedOperationID(), update: result.update,
                     inputIntent: .declaredCommand(original))
                 retryPersistence()
-            } catch { throw LinkEditFailure.incompatibleCode }
+            } catch { throw LinkEditFailure.selectionChanged }
             return
         }}
 
@@ -804,13 +803,7 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
         var candidate = text
         for run in text[lower..<upper].runs {
             var intent = run.inlinePresentationIntent ?? []
-            if enable {
-                if mark == .code {
-                    intent.remove([.stronglyEmphasized, .emphasized, .strikethrough])
-                    candidate[run.range].link = nil
-                } else { intent.remove(.code) }
-                intent.insert(flag)
-            } else { intent.remove(flag) }
+            if enable { intent.insert(flag) } else { intent.remove(flag) }
             candidate[run.range].inlinePresentationIntent = intent
         }
         editFormatting(candidate, command: .init(baseline: text, range: range, mark: mark))
@@ -852,20 +845,15 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
     private func toggleTypingMark(_ mark: RelayMarkFormattingMark, at caret: Int) -> Bool {
         guard isEditable, pending == nil, activeComposition == nil, var marks = typingMarks(at: caret) else { return false }
         if marks[mark.rawValue] != nil { marks[mark.rawValue] = nil }
-        else {
-            // Code is exclusive with the other marks, as when formatting a selection.
-            for other in (mark == .code ? ["bold", "italic", "strike", "link"] : ["code"]) { marks[other] = nil }
-            marks[mark.rawValue] = [String: Any]()
-        }
+        else { marks[mark.rawValue] = [String: Any]() }
         guard let data = try? JSONSerialization.data(withJSONObject: marks, options: [.sortedKeys]),
               (try? retainTypingContext(data, caret: caret)) != nil else { return false }
         return true
     }
 
     /// Adds or removes one inline mark over a selection with windowed
-    /// commands, reading only the blocks the selection touches. Code is
-    /// exclusive with the other marks, as in the browser. False leaves the
-    /// edit to the general path.
+    /// commands, reading only the blocks the selection touches. False leaves
+    /// the edit to the general path.
     package func formatNatively(range: NSRange, mark: RelayMarkFormattingMark, enabled: Bool) -> Bool {
         guard isEditable, pending == nil, activeComposition == nil,
               range.length > 0, (try? reading({ paper in
@@ -874,47 +862,27 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
                       !blocks.contains(where: { $0.intent.components.contains(where: {
                           if case .codeBlock = $0.kind { true } else { false } }) })
               })) == true else { return false }
-        var marks: [(name: String, enabled: Bool)] = []
-        if enabled {
-            let exclusive = mark == .code ? ["bold", "italic", "strike", "link"] : ["code"]
-            marks = exclusive.sorted().map { ($0, false) } + [(mark.rawValue, true)]
-        } else { marks = [(mark.rawValue, false)] }
         let textBefore = textRevision
-        var updates: [Data] = [], splices: [Splice] = [], complete = true
+        var update: Data?, spliced: Splice?
         do {
             _ = try ownedChange({ () throws -> Bool in
-                for (name, on) in marks {
-                    let revisionBefore = document.revision
-                    guard let (change, rewrites) = try reading({ paper in
-                        try RelayMarkNativeRichEditing.format(document: document, range: range, mark: name, enabled: on, paper: paper)
-                            .map { ($0, rewritten($0, paper: paper)) }
-                    }) else { continue }
-                    updates.append(change.update)
-                    // Marks change no structure, so each window re-projects in place.
-                    guard let done = rewrites.flatMap({ splice($0, after: revisionBefore) }) else {
-                        complete = false; continue
-                    }
-                    splices.append(done)
-                }
+                let revisionBefore = document.revision
+                guard let (change, rewrites) = try reading({ paper in
+                    try RelayMarkNativeRichEditing.format(document: document, range: range, mark: mark.rawValue, enabled: enabled, paper: paper)
+                        .map { ($0, rewritten($0, paper: paper)) }
+                }) else { return true }
+                update = change.update
+                // A mark changes no structure, so its window re-projects in place.
+                spliced = rewrites.flatMap { splice($0, after: revisionBefore) }
                 return true
             }, separateHistoryItem: true, update: { _ in Data([0, 0]) })
         } catch { return false }
-        guard !updates.isEmpty, let update = try? document.mergeUpdates(updates),
-              let projection = try? currentProjection() else { return !updates.isEmpty }
+        guard let update else { return false }
+        guard let projection = try? currentProjection() else { return true }
         text = projection.text
-        // Marks keep the text's length, so the one rewritten span covering every
-        // command's span is spliced once; its presentation is the last command's,
-        // read again over that span.
-        if complete, let first = splices.first, let lower = splices.compactMap({ $0.ranges.first?.old.location }).min(),
-           let upper = splices.compactMap({ $0.ranges.first.map { NSMaxRange($0.old) } }).max(),
-           let contentLower = splices.compactMap({ $0.nodes?.content.location }).min(),
-           let contentUpper = splices.compactMap({ $0.nodes.map { NSMaxRange($0.content) } }).max(),
-           splices.allSatisfy({ $0.ranges.count == 1 }) {
-            let replaced = NSRange(location: lower, length: upper - lower)
-            let content = NSRange(location: contentLower, length: contentUpper - contentLower)
-            // The content span ends one past its last unit; the units it covers are the rewritten ones.
-            var region = region(of: splices.count == 1 ? first.restricted ?? projection.restricted(covering: content)
-                                    : projection.restricted(covering: NSRange(location: content.location, length: max(0, content.length - 1))))
+        // A mark keeps the text's length, so its rewritten span is spliced once.
+        if let spliced, spliced.ranges.count == 1, let replaced = spliced.ranges.first?.old, let content = spliced.nodes?.content {
+            var region = region(of: spliced.restricted ?? projection.restricted(covering: content))
             region.content = content
             textSplice = RelayTextSplice(from: textBefore, to: textRevision, ranges: [(replaced, replaced)], nodes: region)
         }
@@ -933,8 +901,7 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
               let lower = AttributedString.Index(selected.lowerBound, within: text),
               let upper = AttributedString.Index(selected.upperBound, within: text) else { return }
         let runs = Array(text[lower..<upper].runs)
-        guard !runs.isEmpty,
-              runs.allSatisfy({ !(($0.inlinePresentationIntent ?? []).contains(.code)) }) else { return }
+        guard !runs.isEmpty else { return }
         let enable = !runs.allSatisfy { ($0[RelayMarkOfferedMarksAttribute.self] ?? []).contains(mark) }
         var candidate = text
         for run in runs {
@@ -966,17 +933,12 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
             return
         }
         guard let formatting = RelayNativeRichEdit.formattingChange(
-            before: text, after: candidate, range: command.range, mark: command.mark, exclusiveCode: true) else {
+            before: text, after: candidate, range: command.range, mark: command.mark) else {
             edit(candidate)
             return
         }
         do {
-            var attributes: [String: Any] = [formatting.mark.rawValue: formatting.enabled ? [:] : NSNull()]
-            if formatting.enabled {
-                if formatting.mark == .code {
-                    for mark in ["bold", "italic", "strike", "link"] { attributes[mark] = NSNull() }
-                } else { attributes["code"] = NSNull() }
-            }
+            let attributes: [String: Any] = [formatting.mark.rawValue: formatting.enabled ? [:] : NSNull()]
             let start = formatting.startUTF16, end = start + formatting.lengthUTF16
             do {
                 let result = try ownedChange({ try RelayNativeRichEdit.format(document: document,

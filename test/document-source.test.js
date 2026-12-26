@@ -198,11 +198,11 @@ test('portable identified node owner covers the independently exported productio
  assert.deepEqual([...identifiedDocumentNodeNames].sort(),schema.nodes.filter(n=>Object.hasOwn(n.attrs||{},'relaymarkId')).map(n=>n.name).sort());
 });
 
-test('canonical typing attributes admit all rich marks and refuse executable links and mixed code',()=>{
+test('canonical typing attributes admit all rich marks and refuse executable links',()=>{
  assert.equal(validateTextAttributes({underline:{},highlight:{},superscript:{}}),true);
  const link={href:'https://example.com/evidence',target:'_blank',rel:'noopener noreferrer nofollow',class:null,title:null};
- assert.equal(validateTextAttributes({link,bold:{}}),true);
- for(const attributes of [{code:{},bold:{}},{link:{...link,href:'javascript:alert(1)'}},{underline:{enabled:true}},{unknown:{}}])assert.throws(()=>validateTextAttributes(attributes));
+ assert.equal(validateTextAttributes({link,bold:{},code:{}}),true);
+ for(const attributes of [{link:{...link,href:'javascript:alert(1)'}},{underline:{enabled:true}},{unknown:{}}])assert.throws(()=>validateTextAttributes(attributes));
 });
 
 test('finite inline media boundary repair preserves rich text, media title and stable independent identities',()=>{

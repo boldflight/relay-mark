@@ -2,6 +2,7 @@
 import MarkdownIt from 'markdown-it';
 import {sha256} from '@noble/hashes/sha2.js';
 import {bytesToHex} from '@noble/hashes/utils.js';
+import {inlineMarkdown} from './markdown-runs.js';
 import {proseMirrorToRelayMark,relayMarkToProseMirror,identifiedDocumentNodeNames} from './document-adapter.js';
 import {mapInline,textMarkNames} from './document-inline.js';
 import {cloneCanonicalJSON as cloneJSON} from './canonical-json.js';
@@ -246,16 +247,16 @@ function inertInlineTokens(tokens){const output=[];for(let i=0;i<tokens.length;i
  const t=tokens[i];if(t.type==='link_open'&&!safeLinkHref(t.attrGet('href'))){let end=i+1;while(end<tokens.length&&tokens[end].type!=='link_close')end++;if(end===tokens.length)throw new TypeError('Invalid CommonMark link nesting');const label=inlineMarkdown(inline(tokens.slice(i+1,end)));output.push({type:'text',nesting:0,content:`[${label}](${t.attrGet('href')})`});i=end;}
  else if(t.type==='image'&&!safeImageSource(t.attrGet('src')))output.push({type:'text',nesting:0,content:literalImage(t)});else output.push(t);
  }return output;}
+function markedText(text,marks){return mapInline({type:'text',text,...(marks.length?{marks:marks.toSorted((a,b)=>marksOrder.indexOf(a.type)-marksOrder.indexOf(b.type))}:{})});}
 function inline(tokens){const output=[],marks=[];for(const t of inertInlineTokens(tokens)){if(t.nesting){const types={strong:'bold',em:'italic',s:'strike',link:'link'};const key=t.type.replace(/_(open|close)$/,'');const mark=types[key];if(!mark)throw new TypeError('Unsupported inline '+t.type);// A mark nested in the same mark (`**a **b** c**`) merges into it.
  if(t.nesting===1)marks.push(marks.some(m=>m?.type===mark)?null:mark==='link'?{type:'link',attrs:linkAttributes(t.attrGet('href'),{title:t.attrGet('title')})}:{type:mark});else marks.pop();continue;}
  if(t.type==='html_inline'&&/^<!--relay-task-draft:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-->$/u.test(t.content)){const previous=output.at(-1);if(previous?.type==='text'&&previous.text.endsWith(' ')){previous.text=previous.text.slice(0,-1);if(!previous.text)output.pop();}continue;}
  if(t.type==='relay_atom'){output.push(t.meta);continue;}
  if(t.type==='hardbreak'){output.push({type:'hard_break'});continue;}
- if(t.type==='code_inline'){output.push(mapInline({type:'text',text:t.content,marks:[{type:'code'}]}));continue;}
+ if(t.type==='code_inline'){output.push(markedText(t.content,[...marks.filter(Boolean),{type:'code'}]));continue;}
  if(!['text','softbreak','html_inline'].includes(t.type))throw new TypeError('Unsupported CommonMark inline '+t.type);
  const text=(t.type==='softbreak'?'\n':t.content).replace(/ ?<!--relay-task-draft:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-->/gu,'');
- const active=marks.filter(Boolean);
- if(text)output.push(mapInline({type:'text',text,...(active.length?{marks:active.toSorted((a,b)=>marksOrder.indexOf(a.type)-marksOrder.indexOf(b.type))}:{})}));
+ if(text)output.push(markedText(text,marks.filter(Boolean)));
  }return output;}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const attrs=a=>Object.entries(a).filter(([,v])=>v!=null).map(([k,v])=>' '+k+'="'+esc(v)+'"').join('');
@@ -279,7 +280,6 @@ export function renderDocument(ast){const pm=relayMarkToProseMirror(ast);const h
  if(!names[n.type])throw new TypeError('Unsupported authored renderer');return tag(names[n.type],extra,body);};return pm.content.map((node,index)=>render(node,[index])).join('');}
 // The empty document projects to the empty body, not a lone newline.
 export function projectDocumentMarkdown(ast){valid(ast);return ast.blocks.length?ast.blocks.map(markdown).join('\n\n')+'\n':'';}
-function inlineMarkdown(nodes){return nodes.map(n=>{if(n.type==='text')return n.text.replace(/([\\`*_[\]{}])/g,'\\$1');if(n.type==='hard_break')return '  \n';if(['relay.entity_ref','relay.tag_ref'].includes(n.type))return n.props.source;if(n.type==='link')return '['+inlineMarkdown(n.content)+']('+n.href+(n.props?.title!==undefined&&n.props.title!==null?' '+JSON.stringify(n.props.title):'')+')';if(n.type==='code_span'){const text=n.content[0].text,f='`'.repeat(longestTicks(text)+1);return f+text+f;}if(n.type==='ai_authored')return inlineMarkdown(n.content);const delimiter={strong:'**',emphasis:'*',strikethrough:'~~',underline:'<u>',highlight:'<mark>',superscript:'<sup>',subscript:'<sub>'}[n.type];if(!delimiter)throw new TypeError('Unsupported inline projection');return delimiter+inlineMarkdown(n.content)+(delimiter.startsWith('<')?delimiter.replace('<','</'):delimiter);}).join('');}
 function markdown(n){const p=n.props||{};switch(n.type){case 'paragraph':case 'relay.callout_title':return inlineMarkdown(n.content);case 'heading':return '#'.repeat(p.level)+' '+inlineMarkdown(n.content)+(p.headingId?' {#'+p.headingId+'}':'');case 'quote':return n.content.map(markdown).join('\n\n').split('\n').map(x=>'> '+x).join('\n');case 'horizontal_rule':return '---';case 'code':{const text=n.content.map(x=>x.text||'').join(''),f='`'.repeat(Math.max(3,longestTicks(text)+1));return f+(p.language||'')+'\n'+text+(text.endsWith('\n')?'':'\n')+f;}
  case 'image':return '!['+(p.alt||'')+']('+p.src+')';case 'list':case 'task_list':return n.content.map((item,i)=>{const marker=n.type==='task_list'?(item.props.checked?'- [x] ':'- [ ] '):p.kind==='ordered'?(p.start+i)+'. ':'- ';const[first,...rest]=item.content.map(markdown).join('\n\n').split('\n');return marker+first+rest.map(x=>'\n'+' '.repeat(marker.length)+x).join('');}).join('\n');
  case 'table':{const rows=n.content.map(r=>'| '+r.content.map(c=>c.content.map(markdown).join(' ').replace(/\|/g,'\\|').replace(/\n/g,'<br>')).join(' | ')+' |');const separator='| '+n.content[0].content.map(c=>({left:':---',center:':---:',right:'---:'}[c.props.align]||'---')).join(' | ')+' |';return [rows[0],separator,...rows.slice(1)].join('\n');}

@@ -63,7 +63,7 @@ export function mapInline(node) {
   for (const mark of marks) {
     keys(mark, ["type", "attrs"], "mark");
     const rank = markTypes.indexOf(mark.type);
-    if (rank < 0 || rank <= previous || (mark.type === "code" && marks.length !== 1)) {
+    if (rank < 0 || rank <= previous) {
       throw new TypeError("Unsupported or noncanonical text marks");
     }
     previous = rank;
@@ -96,7 +96,7 @@ export function unmapInline(node) {
   while (cursor.type !== "text") {
     const pmType = pmTypes[cursor.type];
     const rank = markTypes.indexOf(pmType);
-    if (rank < 0 || rank <= previous || (pmType === "code" && (marks.length || cursor.content?.[0]?.type !== "text"))) {
+    if (rank < 0 || rank <= previous) {
       throw new TypeError("Unsupported or noncanonical inline wrapper");
     }
     previous = rank;

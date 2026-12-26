@@ -335,6 +335,6 @@ mod tests {
         assert!(schema.normalize_owned(callout_without_body).is_err());
         let code_with_bold = json!({"type":"doc","content":[{"type":"paragraph","content":[
             {"type":"text","text":"x","marks":[{"type":"bold"},{"type":"code"}]}]}]});
-        assert!(schema.normalize_owned(code_with_bold).is_err());
+        assert_eq!(schema.normalize_owned(code_with_bold).unwrap()["content"][0]["content"][0]["marks"], json!([{"type":"bold"},{"type":"code"}]));
     }
 }

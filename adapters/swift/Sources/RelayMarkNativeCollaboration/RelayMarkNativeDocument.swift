@@ -1205,24 +1205,6 @@ public final class RelayMarkNativeDocument {
             slices.append((leaf, index, length))
         }
         guard !slices.isEmpty else { throw Failure.unsupportedProseEdit }
-        let enablingCode = attributes["code"] != nil && !(attributes["code"] is NSNull)
-        let enablingOther = attributes.contains { key, value in key != "code" && !(value is NSNull) }
-        for slice in slices {
-            var offset = 0
-            for run in try slice.leaf.delta() {
-                let runEnd = offset + run.text.utf16.count
-                let overlaps = offset < Int(slice.index + slice.length) && runEnd > Int(slice.index)
-                if overlaps {
-                    if enablingCode && run.attributes.keys.contains(where: { $0 != "code" && !(attributes[$0] is NSNull) }) {
-                        throw Failure.unsupportedProseEdit
-                    }
-                    if enablingOther && run.attributes["code"] != nil && !(attributes["code"] is NSNull) {
-                        throw Failure.unsupportedProseEdit
-                    }
-                }
-                offset = runEnd
-            }
-        }
         revision &+= 1
         let update = try document.transactSync(origin: localOrigin) { transaction in
             for slice in slices {

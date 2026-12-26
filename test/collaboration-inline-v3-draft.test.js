@@ -44,7 +44,6 @@ test('v3 marks reject unknown attrs, noncanonical order and lossy wrappers', () 
   rejectPM(doc => { doc.content[0].content[1].marks.reverse(); });
   rejectPM(doc => { doc.content[0].content[5].marks[0].attrs.title = 42; });
   rejectPM(doc => { doc.content[0].content[7].marks[0].attrs.target = '_unknown'; });
-  rejectPM(doc => { doc.content[0].content[3].marks.push({ type: 'italic' }); });
   const rejectAST = edit => {
     const ast = clone(fixture.expected_ast);
     edit(ast);

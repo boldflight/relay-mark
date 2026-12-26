@@ -755,10 +755,14 @@ defmodule RelayMark.DocumentSourceTest do
       "title" => nil
     }
 
-    assert :ok = RelayMark.DocumentXML.validate_text_attributes(%{"link" => link, "bold" => %{}})
+    assert :ok =
+             RelayMark.DocumentXML.validate_text_attributes(%{
+               "link" => link,
+               "bold" => %{},
+               "code" => %{}
+             })
 
     for attrs <- [
-          %{"code" => %{}, "bold" => %{}},
           %{"link" => Map.put(link, "href", "javascript:alert(1)")},
           %{"underline" => %{"enabled" => true}},
           %{"unknown" => %{}}

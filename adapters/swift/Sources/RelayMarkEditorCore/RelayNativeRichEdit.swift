@@ -435,7 +435,7 @@ enum RelayNativeRichEdit {
 @MainActor
 extension RelayNativeRichEdit {
     static func formattingChange(before: AttributedString, after: AttributedString, range: NSRange,
-                                         mark: RelayMarkFormattingMark?, exclusiveCode: Bool = false) -> RelayNativeFormattingChange? {
+                                         mark: RelayMarkFormattingMark?) -> RelayNativeFormattingChange? {
         let plain = String(before.characters)
         guard range.location >= 0, range.length > 0, range.location <= plain.utf16.count,
               range.length <= plain.utf16.count - range.location,
@@ -448,15 +448,7 @@ extension RelayNativeRichEdit {
                 var expected = before
                 for run in before[lower..<upper].runs {
                     var intent = run.inlinePresentationIntent ?? []
-                    if enabled {
-                        if exclusiveCode {
-                            if mark == .code {
-                                intent.remove([.stronglyEmphasized, .emphasized, .strikethrough])
-                                expected[run.range].link = nil
-                            } else { intent.remove(.code) }
-                        }
-                        intent.insert(flag)
-                    } else { intent.remove(flag) }
+                    if enabled { intent.insert(flag) } else { intent.remove(flag) }
                     expected[run.range].inlinePresentationIntent = intent
                 }
                 if formattingComparable(expected) != formattingComparable(before), formattingComparable(expected) == formattingComparable(after) {

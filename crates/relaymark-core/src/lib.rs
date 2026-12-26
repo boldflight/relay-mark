@@ -40,6 +40,7 @@ mod json_schema;
 mod jsre;
 mod links;
 mod manifest;
+mod markdown_runs;
 mod mdurl;
 mod migrate;
 mod node_kind;

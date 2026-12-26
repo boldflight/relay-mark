@@ -287,14 +287,13 @@ public enum RelayMarkNativeDocumentProjection {
     }
 
     /// TipTap's mark rank is link, bold, code, italic, strike, underline,
-    /// highlight, superscript, subscript, ai_authored. Code excludes all other marks.
+    /// highlight, superscript, subscript, ai_authored.
     /// Portable wrappers follow that outer-to-inner rank so the
     /// inverse can restore one exact normalized ProseMirror text run.
     private static func markedText(_ text: String, attributes raw: Any?) throws -> [String: Any] {
         let attrs = try object(raw ?? [String: Any](),
                                keys: ["link", "bold", "code", "italic", "strike", "underline",
                                       "highlight", "superscript", "subscript", "ai_authored"])
-        try require(attrs["code"] == nil || attrs.count == 1, "code mark combination")
         for key in ["bold", "code", "italic", "strike", "underline", "highlight", "superscript", "subscript"]
             where attrs[key] != nil {
             try require(try object(attrs[key]!, keys: []).isEmpty, "mark attributes")

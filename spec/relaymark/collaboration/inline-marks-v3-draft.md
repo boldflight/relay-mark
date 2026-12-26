@@ -23,8 +23,8 @@ additive `strikethrough`, `underline`, `highlight`, `superscript`, and
 
 Each wrapper has exactly one `content` child. The canonical outer-to-inner
 order follows the installed TipTap schema: link, strong, code span, emphasis,
-strikethrough, underline, highlight, superscript, subscript. Code span excludes
-all other marks. The four additional marks have no portable attributes; a
+strikethrough, underline, highlight, superscript, subscript. Code combines with
+every other mark and excludes only itself. The four additional marks have no portable attributes; a
 colored highlight or another custom mark attribute is rejected. Unmarked text is an inline
 `text` node, while a `hardBreak` is a separate `hard_break` sibling. The mapper
 does not flatten or silently drop an unknown mark, attribute, or wrapper.
@@ -46,6 +46,16 @@ and a Relay entity link. The [offered-marks fixture](fixtures/inline-offered-mar
 also covers their nesting, strict inverse, and stable block IDs. This is a projection proof. Markdown serialization,
 all RelayMark directives/widgets, native v3 editing, and live mixed-client
 acceptance remain separate release gates.
+
+Readable Markdown writes runs, not single nodes: a mark stays open across the
+runs that share it, including over a reference or a line break; code is written
+innermost; edge whitespace moves outside bold, italic and strikethrough, which
+CommonMark cannot close beside a space; and a letter that would stop a delimiter
+from closing becomes a character reference (`**Note:**&#x74;ext`). Reading a body
+and writing it back is then stable. The
+[mark-runs fixture](fixtures/markdown-mark-runs.json) holds the shared cases.
+One shape has no reliable CommonMark form: italic and bold that begin or end at
+the same point beside other text with no space between them.
 
 The native YSwift adapter also has a bounded text-leaf mutation command. It
 validates the whole v3 candidate on a scratch Yrs document before changing the

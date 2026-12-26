@@ -116,7 +116,7 @@ pub fn map_inline(node: &Value) -> Result<Value> {
         keys(mark, &["type", "attrs"], "mark")?;
         let name = json::str_field(mark, "type").unwrap_or("");
         let rank = mark_rank(name);
-        if rank.is_none() || rank <= previous || (name == "code" && marks.len() != 1) {
+        if rank.is_none() || rank <= previous {
             bail!("Unsupported or noncanonical text marks");
         }
         previous = rank;
@@ -171,9 +171,7 @@ pub fn unmap_inline(node: &Value) -> Result<Value> {
     while json::str_field(cursor, "type") != Some("text") {
         let pm = json::str_field(cursor, "type").and_then(mark_for_ast_type);
         let rank = pm.and_then(mark_rank);
-        let first_child_is_text =
-            cursor.get("content").and_then(Value::as_array).and_then(|c| c.first()).is_some_and(|c| json::str_field(c, "type") == Some("text"));
-        if rank.is_none() || rank <= previous || (pm == Some("code") && (!marks.is_empty() || !first_child_is_text)) {
+        if rank.is_none() || rank <= previous {
             bail!("Unsupported or noncanonical inline wrapper");
         }
         let pm = pm.unwrap_or_default();
