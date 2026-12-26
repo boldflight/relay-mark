@@ -7,17 +7,14 @@
     "relaymark": "./bin/relaymark.mjs"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "bun test ./test",
     "test:swift": "swift test",
     "test:elixir": "cd adapters/elixir && mix test",
-    "test:adapters": "npm run test:swift && npm run test:elixir",
-    "conformance": "node bin/relaymark.mjs conformance spec/relaymark/conformance/suite.json",
-    "check:contract": "node scripts/check-contract-version.mjs",
-    "check": "npm run check:contract && npm test && npm run conformance && npm run test:adapters",
-    "build:collaboration": "node scripts/build-collaboration.mjs"
-  },
-  "engines": {
-    "node": ">=20"
+    "test:adapters": "bun run test:swift && bun run test:elixir",
+    "conformance": "bun bin/relaymark.mjs conformance spec/relaymark/conformance/suite.json",
+    "check:contract": "bun scripts/check-contract-version.mjs",
+    "check": "bun run check:contract && bun run test && bun run conformance && bun run test:adapters",
+    "build:collaboration": "bun scripts/build-collaboration.mjs"
   },
   "license": "MIT OR Apache-2.0",
   "devDependencies": {

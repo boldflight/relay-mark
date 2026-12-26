@@ -7,7 +7,7 @@ cross-runtime meaning; every runtime must agree with them.
 
 ## Requirements
 
-- Node.js, Rust, Elixir and Erlang, at the versions pinned in `.tool-versions`
+- Bun, Rust, Elixir and Erlang, at the versions pinned in `.tool-versions`
   (`mise install` or asdf reads it, and so does CI). `rust-toolchain.toml` names
   the same Rust version for rustup; change both together.
 - the latest stable Xcode and its bundled Swift toolchain on macOS, for the Swift package
@@ -15,17 +15,17 @@ cross-runtime meaning; every runtime must agree with them.
 ## Build and test
 
 ```sh
-npm install
-npm test                      # reference runtime
-npm run conformance           # portable conformance suite
-npm run check:contract        # contract identity across bindings
+bun install
+bun run test                  # reference runtime
+bun run conformance           # portable conformance suite
+bun run check:contract        # contract identity across bindings
 cargo test                    # Rust engine: fixtures and reference oracle
 swift test -Xswiftc -warnings-as-errors   # Swift package; warnings fail (kept out of Package.swift so consumers are unaffected)
 (cd adapters/elixir && mix deps.get && mix test)
-npm run check                 # contract, runtime, conformance and both adapters
+bun run check                 # contract, runtime, conformance and both adapters
 ```
 
-`npm run build:collaboration` regenerates the bundled JavaScript runtimes under
+`bun run build:collaboration` regenerates the bundled JavaScript runtimes under
 `adapters/swift/Sources/RelayMarkSwift/Resources/` and
 `adapters/elixir/priv/collaboration/`. Commit the regenerated files together
 with the source change that produced them.

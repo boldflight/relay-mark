@@ -228,10 +228,10 @@ cases, applying the updates in both orders. The Elixir adapter holds no Yjs, so
 its host passes positions or resolves without them.
 
 ```sh
-npm run conformance
-node --test test/anchors-yjs.test.js
+bun run conformance
+bun test ./test/anchors-yjs.test.js
 cargo test -p relaymark-core --test conformance
 (cd adapters/elixir && mix test test/relay_mark_anchor_test.exs)
 swift test --filter Anchor
-node scripts/anchors-yjs-fixture.mjs   # regenerate the Yjs updates
+bun scripts/anchors-yjs-fixture.mjs   # regenerate the Yjs updates
 ```

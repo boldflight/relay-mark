@@ -1,7 +1,7 @@
 // Drives the reference runtime's editing jobs over generated edits so that
 // `record.mjs` records an oracle for them:
 //
-//   RELAYMARK_RECORD=calls.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+//   RELAYMARK_RECORD=calls.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 //     crates/relaymark-core/tools/edit-corpus.mjs [--edits N] <input>...
 //
 // Inputs are read as by corpus.mjs (Markdown files, JSON source arrays, JSONL

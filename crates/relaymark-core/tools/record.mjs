@@ -1,14 +1,15 @@
 // Records the JavaScript reference runtime as a differential oracle.
 //
-//   RELAYMARK_RECORD=/path/calls.jsonl node --import ./crates/relaymark-core/tools/record.mjs --test
+//   RELAYMARK_RECORD=/path/calls.jsonl bun test --preload ./crates/relaymark-core/tools/record.mjs ./test
 //
 // Every outermost call into an exported `src/*.js` function appends one JSON
 // line: {fn, args, ok, value} or {fn, args, ok: false, error}. Arguments are
 // cloned before the call, because callers mutate them afterwards. Values JSON
 // cannot carry are tagged ({"$bytes": base64}, {"$undefined": true},
 // {"$number": "Infinity"}) or make the call unrecordable ({"$unrecordable"}).
-import { register } from 'node:module';
-import { appendFileSync } from 'node:fs';
+import { plugin } from 'bun';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const out = process.env.RELAYMARK_RECORD;
 let depth = 0;
@@ -51,4 +52,23 @@ globalThis.__relaymarkRecord = (name, fn) => function (...args) {
   }
 };
 
-register('./record-hooks.mjs', import.meta.url);
+// Wraps every exported function of `src/*.js` as it is loaded.
+const src = fileURLToPath(new URL('../../../src/', import.meta.url));
+plugin({
+  name: 'relaymark-record',
+  setup(build) {
+    build.onLoad({ filter: /[/\\]src[/\\].*\.js$/ }, ({ path }) => {
+      let contents = readFileSync(path, 'utf8');
+      if (!path.startsWith(src)) return { contents, loader: 'js' };
+      const module = path.slice(src.length, -3), names = [];
+      contents = contents.replace(/(^|\n)export function\s+([A-Za-z_$][\w$]*)/g, (_, lead, name) => {
+        names.push(name);
+        return `${lead}function ${name}`;
+      });
+      contents += '\n' + names.map(name =>
+        `const __rec_${name}=globalThis.__relaymarkRecord(${JSON.stringify(`${module}.${name}`)},${name});export{__rec_${name} as ${name}};`
+      ).join('\n');
+      return { contents, loader: 'js' };
+    });
+  }
+});

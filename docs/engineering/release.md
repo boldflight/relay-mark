@@ -14,7 +14,7 @@ Run this first, from a fresh worktree at the release commit. Never run it from a
 ```sh
 git worktree add ../relay-mark-worktrees/release-<version> <release-commit>
 cd ../relay-mark-worktrees/release-<version>
-npm ci
+bun install --frozen-lockfile
 scripts/check-elixir-package.sh
 ```
 
@@ -27,7 +27,7 @@ It must pass before anyone is asked to publish. CI runs the same script on every
 
 Why it exists: relay_mark_elixir 0.7.5 was published from a primary checkout whose gitignored engine copy (`adapters/elixir/native/relaymark`) was stale. The package lacked three engine modules, and the NIF failed to compile for everyone. Since 0.7.6, `adapters/elixir/native_mirror.exs` rebuilds that copy from scratch on every `mix hex.build` and `mix hex.publish`, and fails if a declared module or included file is missing. The gate proves the built package compiles.
 
-Also run the full checks once on the release commit: `npm test`, `npm run conformance`, `npm run check:contract`, `cargo test -j 4 --workspace`, `cd adapters/elixir && mix test`, and `RELAYMARK_LOCAL_ENGINE=1 xcrun swift test -j 4` after `scripts/build-swift-engine.zsh`.
+Also run the full checks once on the release commit: `bun run test`, `bun run conformance`, `bun run check:contract`, `cargo test -j 4 --workspace`, `cd adapters/elixir && mix test`, and `RELAYMARK_LOCAL_ENGINE=1 xcrun swift test -j 4` after `scripts/build-swift-engine.zsh`.
 
 ## A. relay_mark_elixir to Hex
 

@@ -31,12 +31,12 @@ Recommended next decision: retain the community XML/ProseMirror table as the aut
 Run from the Mark worktree with its existing YSwift dependency available. Supply an actual web assets directory containing the community packages:
 
 ```sh
-node scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets
+bun scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets
 RELAY_TABLE_NATIVE_OUTPUT=/tmp/relay-table-native-output.json \
   swift test --filter RelayMarkNativeTableProbeTests
-node scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets \
+bun scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets \
   /tmp/relay-table-native-output.json
-node scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets --source-only
+bun scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets --source-only
 ```
 
 The first command regenerates experimental binary fixtures (Yjs replica IDs may differ). The second reads the committed fixtures and verifies native re-encoded updates; it does not overwrite fixtures. The focused Elixir test is `adapters/elixir/test/relay_mark/collaborative_table_probe_test.exs`; it consumes the exact same snapshot fixture. In the probe environment it passed via `elixir -pa <existing-jason-ebin> -r adapters/elixir/lib/relay_mark/collaborative_prose.ex -e 'ExUnit.start(); Code.require_file("adapters/elixir/test/relay_mark/collaborative_table_probe_test.exs")'`, without starting a server or database.

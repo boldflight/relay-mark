@@ -144,11 +144,11 @@ The browser uses one bounded extension helper for online and offline editing. It
 `fixtures/convergence-v1.json` is canonical. Its Swift resource copy is checked byte-for-byte by the Node test. It records seeds, incremental updates, delivery orders, expected structural/mark semantics, and unchanged state vectors around a real deletion. Ordinary verification never regenerates it.
 
 ```sh
-node --test test/collaboration-conformance.test.js
+bun test ./test/collaboration-conformance.test.js
 RELAY_COLLABORATION_CONFORMANCE_OUTPUT=/private/tmp/relay-native-conformance.json \
   DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer \
   swift test --filter RelayMarkCollaborationTests
-node scripts/collaboration-conformance.mjs /private/tmp/relay-native-conformance.json
+bun scripts/collaboration-conformance.mjs /private/tmp/relay-native-conformance.json
 elixir -r adapters/elixir/lib/relay_mark/collaborative_prose.ex \
   -r adapters/elixir/test/test_helper.exs \
   adapters/elixir/test/relay_mark/collaborative_prose_test.exs
@@ -192,7 +192,7 @@ range byte-for-byte. Native tests also cover concurrent edits, deletion, malform
 input and cross-replica undo consistency:
 
 ```sh
-node --test test/collaboration-relative-ranges.test.js
+bun test ./test/collaboration-relative-ranges.test.js
 DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer \
   swift test --filter RelayMarkRelativeRangeTests
 ```
@@ -238,11 +238,11 @@ and fail-closed unknown inline nodes. Regeneration is explicit, never part of
 ordinary verification:
 
 ```sh
-node --test test/collaboration-inline.test.js
+bun test ./test/collaboration-inline.test.js
 RELAY_INLINE_CONFORMANCE_OUTPUT=/private/tmp/relay-inline-native.json \
   DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer \
   swift test --filter RelayMarkInlineProseTests
-node scripts/collaboration-inline-conformance.mjs /private/tmp/relay-inline-native.json
+bun scripts/collaboration-inline-conformance.mjs /private/tmp/relay-inline-native.json
 ```
 
 The final command consumes actual Swift JavaScriptCore output in upstream Yjs;

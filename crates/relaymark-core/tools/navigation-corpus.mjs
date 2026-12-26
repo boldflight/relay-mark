@@ -1,7 +1,7 @@
 // Drives the reference runtime's clipboard navigation plans over generated
 // pastes so that `record.mjs` records an oracle for them:
 //
-//   RELAYMARK_RECORD=calls.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+//   RELAYMARK_RECORD=calls.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 //     crates/relaymark-core/tools/navigation-corpus.mjs [--pastes N] <input>...
 //
 // Inputs are Markdown files (papers with headings, anchors, fragment links and

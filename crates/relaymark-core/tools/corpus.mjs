@@ -1,7 +1,7 @@
 // Drives the JavaScript reference runtime over a Markdown corpus so that
 // `record.mjs` records an oracle for every job on realistic and hostile input.
 //
-//   RELAYMARK_RECORD=calls.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+//   RELAYMARK_RECORD=calls.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 //     crates/relaymark-core/tools/corpus.mjs [--mutate N] [--max-bytes B] <input>...
 //
 // Inputs: a CommonMark `spec.json` (its examples), a JSON array of sources, a JSONL oracle (its

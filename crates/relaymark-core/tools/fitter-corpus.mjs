@@ -1,7 +1,7 @@
 // Records prosemirror-transform's replace fitting as an oracle for the
 // crate's Fitter, which no editing job reaches with arbitrary slices:
 //
-//   node crates/relaymark-core/tools/fitter-corpus.mjs [--replaces N] <input>... > fitter.jsonl
+//   bun crates/relaymark-core/tools/fitter-corpus.mjs [--replaces N] <input>... > fitter.jsonl
 //
 // Inputs are Markdown papers and ProseMirror document JSON (for shapes
 // RelayMark Markdown does not write, such as an empty question option, which

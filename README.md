@@ -107,13 +107,13 @@ authority and fallback decisions.
 ## Commands
 
 ```sh
-npm test
-npm run conformance
-npm run test:adapters
-npm run check
+bun run test
+bun run conformance
+bun run test:adapters
+bun run check
 swift test
 (cd adapters/elixir && mix test)
-node bin/relaymark.mjs compile spec/relaymark/examples/mentor-meeting.relaymark
+bun bin/relaymark.mjs compile spec/relaymark/examples/mentor-meeting.relaymark
 ```
 
 Validate one exact transported Agent Answer pair with the reference runtime:

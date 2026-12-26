@@ -1,7 +1,7 @@
 // Times one job of the JavaScript reference runtime; the counterpart of
 // `examples/bench.rs`. Run from the repository root:
 //
-//   node crates/relaymark-core/tools/bench.mjs <job> <input> <iterations>
+//   bun crates/relaymark-core/tools/bench.mjs <job> <input> <iterations>
 import { readFileSync } from 'node:fs';
 import {
   parseDocument, serializeDocument, projectDocumentMarkdown, renderDocument,

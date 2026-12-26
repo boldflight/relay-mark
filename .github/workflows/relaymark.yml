@@ -24,23 +24,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Configure Node
-        uses: actions/setup-node@v7
+      - name: Configure Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version-file: .tool-versions
+          bun-version-file: .tool-versions
 
       - name: Restore exact JavaScript dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Verify portable contract
         run: |
-          npm run check:contract
-          npm test
-          npm run conformance
+          bun run check:contract
+          bun run test
+          bun run conformance
 
       - name: Packaged adapter files match a fresh build
         run: |
-          npm run build:collaboration
+          bun run build:collaboration
           changed=$(git status --porcelain -- adapters/elixir/priv src adapters/swift/Sources/RelayMarkModel/PMSchema.swift)
           if [ -n "$changed" ]; then echo "Packaged files differ from a fresh build:"; echo "$changed"; exit 1; fi
 

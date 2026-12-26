@@ -1,4 +1,4 @@
-// node scripts/collaboration-table-structure-v3-probe.mjs /absolute/web/assets --write|--check
+// bun scripts/collaboration-table-structure-v3-probe.mjs /absolute/web/assets --write|--check
 // Community TipTap table commands + UniqueID + y-tiptap/Yjs evidence for
 // unmerged row/column insertion. This does not enroll the v3 schema.
 import assert from 'node:assert/strict';

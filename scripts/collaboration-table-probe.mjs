@@ -1,5 +1,5 @@
 // Experimental community-schema evidence, not a Relay authored-v1 extension.
-// node scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets [native-output.json]
+// bun scripts/collaboration-table-probe.mjs /absolute/path/to/web/assets [native-output.json]
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';

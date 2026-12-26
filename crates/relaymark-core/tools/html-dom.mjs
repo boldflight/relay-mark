@@ -5,7 +5,7 @@
 //
 //   RELAYMARK_DOM_CALLS=calls.jsonl RELAYMARK_DOM_OUTPUT=doms.jsonl \
 //     cargo test --release -p relaymark-core --lib dump_doms -- --ignored
-//   node crates/relaymark-core/tools/html-dom.mjs calls.jsonl doms.jsonl kept.jsonl
+//   bun crates/relaymark-core/tools/html-dom.mjs calls.jsonl doms.jsonl kept.jsonl
 import { readFileSync, writeFileSync } from 'node:fs';
 import { DOMParser } from 'linkedom/worker';
 

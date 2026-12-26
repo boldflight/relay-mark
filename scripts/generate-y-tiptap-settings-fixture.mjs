@@ -2,7 +2,7 @@
 // (the web editor's binding) writes for question and option nodes. Every relaymark runtime must encode
 // the same nodes to exactly these attributes.
 //
-//   node scripts/generate-y-tiptap-settings-fixture.mjs /path/to/relay-elixir/assets
+//   bun scripts/generate-y-tiptap-settings-fixture.mjs /path/to/relay-elixir/assets
 //
 // The assets directory supplies @tiptap/y-tiptap, yjs and prosemirror-model (one copy of each, as the web uses).
 import {createRequire} from 'node:module';

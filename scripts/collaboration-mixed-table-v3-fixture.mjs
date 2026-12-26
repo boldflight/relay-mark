@@ -1,7 +1,7 @@
 // Rebuild the optional mixed-document fixture from the real concurrent TipTap
 // table update. No live collaboration profile uses this script.
-// node scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --write
-// node scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --check
+// bun scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --write
+// bun scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --check
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 const assets = process.argv[2];
 const mode = process.argv[3];
 if (!assets || !['--write', '--check'].includes(mode)) {
-  throw new Error('Usage: node scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --write|--check');
+  throw new Error('Usage: bun scripts/collaboration-mixed-table-v3-fixture.mjs /absolute/web/assets --write|--check');
 }
 // Reviewed regeneration pins; retain the fixture's original provenance below.
 for (const [name, version] of Object.entries({

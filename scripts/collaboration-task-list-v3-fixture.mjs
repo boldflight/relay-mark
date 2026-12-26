@@ -1,4 +1,4 @@
-// node scripts/collaboration-task-list-v3-fixture.mjs /absolute/web/assets --write|--check
+// bun scripts/collaboration-task-list-v3-fixture.mjs /absolute/web/assets --write|--check
 // Generate a draft fixture with the installed community TipTap schema and Yjs converter.
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -10,7 +10,7 @@ import { validateJSONSchema } from '../src/json-schema.js';
 
 const [assetsInput, mode] = process.argv.slice(2);
 if (!assetsInput || !['--write', '--check'].includes(mode)) {
-  throw new Error('Usage: node scripts/collaboration-task-list-v3-fixture.mjs /absolute/web/assets --write|--check');
+  throw new Error('Usage: bun scripts/collaboration-task-list-v3-fixture.mjs /absolute/web/assets --write|--check');
 }
 const assets = resolve(assetsInput);
 const esm = file => import(pathToFileURL(join(assets, 'node_modules', file)));

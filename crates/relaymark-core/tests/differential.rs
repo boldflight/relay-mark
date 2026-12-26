@@ -168,7 +168,7 @@ fn replays_the_reference_test_suite() {
 
 /// HTML import on rendered, foreign and mutated HTML, recorded with
 ///
-///     RELAYMARK_RECORD=calls.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+///     RELAYMARK_RECORD=calls.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 ///       crates/relaymark-core/tools/corpus.mjs --max-bytes 6000 --mutate-html 500 \
 ///       crates/relaymark-core/tests/reference/js-test-suite.jsonl spec/relaymark \
 ///       crates/relaymark-core/tests/reference/html
@@ -184,9 +184,9 @@ fn replays_html_import() {
 /// The editing runtime: step application, write plans, editor commands and
 /// clipboard navigation plans, recorded (gzipped) with
 ///
-///     RELAYMARK_RECORD=edit.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+///     RELAYMARK_RECORD=edit.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 ///       crates/relaymark-core/tools/edit-corpus.mjs --edits 40 crates/relaymark-core/tests/reference/edit
-///     RELAYMARK_RECORD=nav.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+///     RELAYMARK_RECORD=nav.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 ///       crates/relaymark-core/tools/navigation-corpus.mjs --pastes 10 crates/relaymark-core/tests/reference/navigation
 ///
 /// keeping the content-edit and clipboard-navigation calls.
@@ -197,7 +197,7 @@ fn replays_editing() {
 
 /// Rows added through cells that span both rows and columns, recorded with
 ///
-///     RELAYMARK_RECORD=spans.jsonl node --import ./crates/relaymark-core/tools/record.mjs \
+///     RELAYMARK_RECORD=spans.jsonl bun --preload ./crates/relaymark-core/tools/record.mjs \
 ///       crates/relaymark-core/tools/edit-corpus.mjs --spans crates/relaymark-core/tests/reference/spans
 ///
 /// keeping the content-edit calls.
