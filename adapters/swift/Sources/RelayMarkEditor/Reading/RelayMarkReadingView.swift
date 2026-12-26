@@ -76,6 +76,7 @@ protocol RelayMarkReadingTextSurface: RelayMarkReadingSurface {
     var place: RelayMarkReadingPlace { get set }
     var position: RelayMarkReadingPosition? { get }
     var readingLayout: RelayMarkEditorLayout { get }
+    var insets: RelayMarkReadingInsets { get }
     var readingStorage: NSTextStorage { get }
     var readingManager: NSTextLayoutManager? { get }
     /// Where the text container starts, in the view.
@@ -122,10 +123,31 @@ extension RelayMarkReadingTextSurface {
     /// Lays out the text above `offset`, whose height TextKit otherwise only estimates, then puts its line at the top.
     func align(_ offset: Int, animated: Bool = false) {
         guard let geometry = RelayTextKitRanges(readingManager), offset < geometry.length,
-              let above = geometry.textRange(NSRange(location: 0, length: offset + 1)) else { return }
+              let above = geometry.textRange(NSRange(location: 0, length: offset + 1)),
+              let paragraph = geometry.location((readingStorage.string as NSString).paragraphRange(for: NSRange(location: offset, length: 0)).location),
+              let below = NSTextRange(location: paragraph, end: geometry.content.documentRange.endLocation) else { return }
+        geometry.manager.ensureLayout(for: above)
+        // TextKit lays out the visible and the last lines early, at an estimated
+        // height, and leaves them there when the text above is laid out.
+        geometry.manager.invalidateLayout(for: below)
         geometry.manager.ensureLayout(for: above)
         guard let line = geometry.characterFrame(at: offset) else { return }
         scroll(top: line.minY + containerOrigin.y, animated: animated)
+    }
+
+    /// The view's height for text that is laid out down to a screen below `y`.
+    /// What is further down stays TextKit's estimate, so a book costs no more than its place.
+    func heightShowing(_ y: CGFloat, screen: CGFloat) -> CGFloat {
+        guard let manager = readingManager else { return 0 }
+        let top = y - containerOrigin.y
+        // The manager's own bounds can still be the estimate from before.
+        var bottom = manager.usageBoundsForTextContainer.maxY
+        let from = manager.textLayoutFragment(for: CGPoint(x: 0, y: max(0, top)))?.rangeInElement.location
+        manager.enumerateTextLayoutFragments(from: from, options: [.ensuresLayout]) { fragment in
+            bottom = max(bottom, fragment.layoutFragmentFrame.maxY)
+            return fragment.layoutFragmentFrame.maxY < top + screen
+        }
+        return bottom + insets.top + insets.bottom
     }
 
     /// Remembers and reports what is at the top.
@@ -204,12 +226,14 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
     let reading = RelayMarkReadingText()
     var place = RelayMarkReadingPlace()
     var readingLayout: RelayMarkEditorLayout = .viewport
-    var insets = RelayMarkReadingInsets() { didSet { if insets != oldValue { fitWidth() } } }
-    var maximumLineWidth: CGFloat? { didSet { if maximumLineWidth != oldValue { fitWidth() } } }
+    var insets = RelayMarkReadingInsets() { didSet { if insets != oldValue { measuresAnew = true; needsLayout = true; fitWidth() } } }
+    var maximumLineWidth: CGFloat? { didSet { if maximumLineWidth != oldValue { measuresAnew = true; needsLayout = true; fitWidth() } } }
     var onLink: ((RelayMarkReadingLink) -> Bool)?
     var position: RelayMarkReadingPosition? { didSet { position?.surface = self } }
     private var contentStorage: NSTextContentStorage?
     private var observed: NSObjectProtocol?
+    /// The width or text changed. AppKit resizes and moves the view until its next layout, which puts the place back.
+    private var measuresAnew = false
 
     static func textKit2() -> RelayMarkReadingTextView {
         let storage = NSTextContentStorage(), manager = NSTextLayoutManager()
@@ -255,7 +279,11 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
             drawsBackground = palette != .system
             linkTextAttributes = [.foregroundColor: palette.platform(.link), .cursor: NSCursor.pointingHand]
         }
-        if render(document, style, images: images, link: { [weak self] in _ = self?.follow($0, at: nil) }) { restorePlace() }
+        let measured = measuresAnew
+        measuresAnew = true
+        if render(document, style, images: images, link: { [weak self] in _ = self?.follow($0, at: nil) }) {
+            needsLayout = true
+        } else { measuresAnew = measured }
         moveToPending()
     }
 
@@ -268,12 +296,12 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
     }
 
     override func setFrameSize(_ size: NSSize) {
-        let resized = size.width != frame.width, kept = place
+        let resized = size.width != frame.width
+        if resized { measuresAnew = true }
         super.setFrameSize(size)
         guard resized else { return }
         fitWidth()
-        place = kept
-        restorePlace()
+        needsLayout = true
         moveToPending()
     }
 
@@ -287,9 +315,11 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
     func scroll(top y: CGFloat, animated: Bool) {
         guard let scroll = enclosingScrollView, let document = scroll.documentView else { return }
         let clip = scroll.contentView
-        if let manager = textLayoutManager, let content = manager.textContentManager,
-           frame.height < y + clip.bounds.height { manager.ensureLayout(for: content.documentRange) }
-        if readingLayout == .viewport { sizeToFit() }
+        if readingLayout == .viewport {
+            // AppKit sets the new height later, and the old one would stop the scroll short.
+            let height = heightShowing(y, screen: clip.bounds.height)
+            if frame.height < height { super.setFrameSize(NSSize(width: frame.width, height: height)) }
+        }
         var bounds = clip.bounds
         bounds.origin.y = convert(CGPoint(x: 0, y: y), to: document).y - clip.contentInsets.top
         bounds = clip.constrainBoundsRect(bounds)
@@ -314,12 +344,18 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
         guard let clip = enclosingScrollView?.contentView else { return }
         clip.postsBoundsChangedNotifications = true
         observed = NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: clip, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.report() }
+            MainActor.assumeIsolated {
+                guard let self, !self.measuresAnew else { return }
+                self.report()
+            }
         }
     }
 
     override func layout() {
         super.layout()
+        if measuresAnew { restorePlace() }
+        measuresAnew = false
+        moveToPending()
         report()
     }
 
@@ -391,14 +427,14 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
     var readingLayout: RelayMarkEditorLayout = .viewport {
         didSet { if isScrollEnabled != (readingLayout == .viewport) { isScrollEnabled = readingLayout == .viewport; observeScrolling() } }
     }
-    var insets = RelayMarkReadingInsets() { didSet { if insets != oldValue { setNeedsLayout() } } }
-    var maximumLineWidth: CGFloat? { didSet { if maximumLineWidth != oldValue { setNeedsLayout() } } }
+    var insets = RelayMarkReadingInsets() { didSet { if insets != oldValue { measuresAnew = true; setNeedsLayout() } } }
+    var maximumLineWidth: CGFloat? { didSet { if maximumLineWidth != oldValue { measuresAnew = true; setNeedsLayout() } } }
     var onLink: ((RelayMarkReadingLink) -> Bool)?
     var position: RelayMarkReadingPosition? { didSet { position?.surface = self } }
     private var contentStorage: NSTextContentStorage?
     private var scrolling: NSKeyValueObservation?
     private var laidOutWidth: CGFloat = 0
-    /// The text changed, so UIKit's next layout measures it and may move it again.
+    /// The text or the space for it changed, so UIKit's next layout measures it and may move it.
     private var measuresAnew = false
     private var stopElements: [RelayMarkReadingElement]?
 
@@ -446,7 +482,6 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
             stopElements = nil
             setNeedsLayout()
             invalidateIntrinsicContentSize()
-            restorePlace()
             UIAccessibility.post(notification: .layoutChanged, argument: nil)
         } else { measuresAnew = measured }
         moveToPending()
@@ -465,8 +500,13 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         fit(width: bounds.width)
         super.layoutSubviews()
         guard bounds.width > 0 else { return }
-        laidOutWidth = bounds.width
-        if resized || measuresAnew { place = kept; restorePlace() }
+        if resized || measuresAnew {
+            // Laying out the text moves the offset too: still nobody scrolled.
+            measuresAnew = true
+            laidOutWidth = bounds.width
+            place = kept
+            restorePlace()
+        }
         measuresAnew = false
         moveToPending()
         report()
@@ -486,10 +526,10 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         let margins = scroller.adjustedContentInset
         let target = convert(CGPoint(x: 0, y: y), to: scroller).y - margins.top
         func furthest() -> CGFloat { max(-margins.top, scroller.contentSize.height + margins.bottom - scroller.bounds.height) }
-        if scroller === self, furthest() < target, let manager = textLayoutManager, let content = manager.textContentManager {
-            // The height below is an estimate until TextKit lays it out.
-            manager.ensureLayout(for: content.documentRange)
-            contentSize.height = manager.usageBoundsForTextContainer.height + textContainerInset.top + textContainerInset.bottom
+        if scroller === self {
+            // UIKit sets the new height later, and the old one would stop the scroll short.
+            let height = heightShowing(y, screen: bounds.height)
+            if contentSize.height < height { contentSize.height = height }
         }
         scroller.setContentOffset(CGPoint(x: scroller.contentOffset.x, y: min(target, furthest())),
                                   animated: animated && !UIAccessibility.isReduceMotionEnabled)

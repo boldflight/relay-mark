@@ -57,13 +57,30 @@ struct RelayMarkReadingTests {
             #if os(macOS)
             window.setContentSize(size)
             scroll.frame.size = size
-            scroll.layoutSubtreeIfNeeded()
+            scroll.tile()
             text.setFrameSize(NSSize(width: scroll.contentView.bounds.width, height: text.frame.height))
+            scroll.layoutSubtreeIfNeeded()
             #else
             window.frame.size = size
             text.frame = CGRect(origin: .zero, size: size)
             text.layoutIfNeeded()
             #endif
+        }
+
+        /// Lets the layout that AppKit and UIKit put off until later happen.
+        func settle() {
+            for _ in 0..<4 {
+                #if os(macOS)
+                scroll.layoutSubtreeIfNeeded()
+                text.needsLayout = true
+                window.displayIfNeeded()
+                #else
+                text.setNeedsLayout()
+                text.layoutIfNeeded()
+                #endif
+                CATransaction.flush()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01))
+            }
         }
 
         func attribute(_ key: NSAttributedString.Key, of words: String) throws -> Any? {
@@ -217,6 +234,84 @@ struct RelayMarkReadingTests {
         shown.resize(CGSize(width: 520, height: 161))
         #expect(shown.position.top?.name == "JHN.3.17")
         #expect(abs(try #require(shown.position.frames(of: "JHN.3.17").first).minY - shown.text.visibleTop) < 2)
+    }
+
+    /// A book: chapters of verses whose paragraphs differ in length, so TextKit's estimates of what it has not laid out are wrong.
+    static func book(chapters: Int) throws -> RelayMarkReadingDocument {
+        var blocks: [[String: Any]] = [], annotations: [[String: Any]] = []
+        func id(_ number: Int) -> String { "b0000000000004000a" + String(format: "%015x", number) }
+        func passage(_ block: String, _ start: Int, _ quote: String, _ name: String) {
+            annotations.append(["id": "p\(annotations.count)", "type": "passage",
+                "anchor": ["block_id": block, "start": start, "end": start + quote.utf16.count, "quote": quote], "props": ["name": name, "label": name]])
+        }
+        for chapter in 1...chapters {
+            let heading = id(chapter * 100), title = "Chapter \(chapter)"
+            blocks.append(["id": heading, "type": "heading", "props": ["level": 1, "headingId": NSNull()], "content": [["type": "text", "text": title]]])
+            passage(heading, 0, title, "B.\(chapter)")
+            var verse = 1
+            while verse <= 30 {
+                let block = id(chapter * 100 + verse)
+                var text = ""
+                for _ in 0..<(1 + (chapter * 7 + verse) % 9) where verse <= 30 {
+                    let words = "\(verse)\u{A0}" + Array(repeating: "and he went out from thence", count: 1 + (chapter * 5 + verse * 3) % 8).joined(separator: ", ") + "."
+                    if !text.isEmpty { text += " " }
+                    passage(block, text.utf16.count, words, "B.\(chapter).\(verse)")
+                    text += words
+                    verse += 1
+                }
+                blocks.append(["id": block, "type": "paragraph", "content": [["type": "text", "text": text]]])
+            }
+        }
+        return try RelayMarkReadingDocument(JSONSerialization.data(withJSONObject: ["type": "relaymark.document", "blocks": blocks, "annotations": annotations]),
+                                            source: .edition(id: "book", revision: "1"))
+    }
+
+    // Bug caught: TextKit correcting its estimate of unseen text after the view
+    // was resized, reported as the reader's own scrolling, so unfolding a phone
+    // turned Genesis 24:5 into 23:5.
+    @Test(arguments: ["B.2.5", "B.24.5", "B.50.28"]) func aBookKeepsItsPlaceWhenItIsLaidOutAgain(verse: String) throws {
+        let document = try Self.book(chapters: 50)
+        let narrow = CGSize(width: 420, height: 700), wide = CGSize(width: 860, height: 640)
+        let shown = Shown(document, size: narrow, insets: .init(top: 20, horizontal: 20, bottom: 700))
+        shown.position.scroll(to: verse)
+        shown.settle()
+        func expectPlace(_ change: String) throws {
+            shown.settle()
+            #expect(shown.position.top?.name == verse, "\(change)")
+            #expect(abs(try #require(shown.position.frames(of: verse).first).minY - shown.text.visibleTop) < 2, "\(change)")
+        }
+        try expectPlace("arriving")
+        for round in 1...2 {
+            shown.resize(wide)
+            try expectPlace("unfolding \(round)")
+            shown.resize(narrow)
+            try expectPlace("folding \(round)")
+        }
+        for size in [RelayMarkReadingSettings.TextSize.extraLarge, .standard] {
+            shown.text.show(document, RelayMarkReadingStyle(settings: .init(textSize: size)), images: nil)
+            try expectPlace("text size \(size)")
+        }
+        shown.text.maximumLineWidth = 240
+        try expectPlace("line width")
+    }
+
+    // Bug caught: the last verse measured where TextKit had guessed it, so going
+    // to it opened chapter 35; and a height that lagged behind the text stopping
+    // the last page's scroll in chapter 34.
+    @Test func theLastPageOfABookIsReachedAndKept() throws {
+        let shown = Shown(try Self.book(chapters: 50), size: CGSize(width: 420, height: 700))
+        shown.position.scroll(to: "B.50.30")
+        shown.settle()
+        #expect(try #require(shown.position.frames(of: "B.50.30").last).maxY <= shown.text.visibleTop + 700)
+        for width in [860.0, 420, 860, 420] {
+            let verse = try #require(shown.position.top?.name)
+            #expect(verse.hasPrefix("B.50."), "before \(width)")
+            shown.resize(CGSize(width: width, height: 700))
+            shown.settle()
+            let lines = shown.position.frames(of: verse), top = shown.text.visibleTop
+            #expect(try #require(lines.first).minY < top + 700 && #require(lines.last).maxY > top, "\(width)")
+        }
+        #expect(shown.position.top?.name.hasPrefix("B.50.") == true)
     }
 
     // Bug caught: a second, private idea of where a verse is, that marks and comments could not share.
