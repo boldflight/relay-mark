@@ -93,21 +93,32 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
         fileprivate let checkpoint: Data
         fileprivate let snapshot: Data
         fileprivate let range: NSRange
+        fileprivate let selection: NSRange
     }
 
     /// Capture the current native caret before an asynchronous host-owned picker.
-    public func prepareEntityReferenceInsertion() throws -> ReferenceInsertion {
-        try prepareReferenceInsertion(.entity)
+    public func prepareEntityReferenceInsertion(replacing range: NSRange? = nil) throws -> ReferenceInsertion {
+        try prepareReferenceInsertion(.entity, replacing: range)
     }
 
     public func prepareReferenceInsertion(_ kind: ReferenceInsertion.Kind) throws -> ReferenceInsertion {
-        guard isEditable, pending == nil,
-              activeComposition == nil, let range = nativeSelection,
+        try prepareReferenceInsertion(kind, replacing: nil)
+    }
+
+    /// A typed suggestion may replace a run ending at the caret without moving
+    /// the native selection or deleting any text while its picker is open.
+    private func prepareReferenceInsertion(_ kind: ReferenceInsertion.Kind, replacing replacement: NSRange?) throws -> ReferenceInsertion {
+        guard isEditable, pending == nil, activeComposition == nil, let selection = nativeSelection else {
+            throw InlineAtomEditFailure.changed
+        }
+        let range = replacement ?? selection
+        guard range == selection || (selection.length == 0 && range.location >= 0 && range.location <= selection.location &&
+              range.length == selection.location - range.location && Range(range, in: text) != nil),
               try currentProjection().blockRanges.contains(where: {
                   range.location >= $0.location && NSMaxRange(range) <= NSMaxRange($0)
               }) else { throw InlineAtomEditFailure.changed }
         return ReferenceInsertion(kind: kind, owner: compositionOwner, checkpoint: try document.encodeUpdate(),
-                                  snapshot: try document.snapshot(), range: range)
+                                  snapshot: try document.snapshot(), range: range, selection: selection)
     }
 
     /// TipTap insertTable({ rows: 3, cols: 3, withHeaderRow: true }).
@@ -228,26 +239,27 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
 
     /// Insert an already-resolved canonical entity identity through the same
     /// native selection fence, persistence journal and undo transaction.
-    public func insertEntityReference(id: String, label: String, using edit: ReferenceInsertion) {
+    public func insertEntityReference(id: String, label: String, using edit: ReferenceInsertion, appendSpace: Bool = true) {
         guard UUID(uuidString: id) != nil, edit.kind == .entity else {
             failure = InlineAtomEditFailure.changed.localizedDescription
             return
         }
-        insertReferenceLink(destination: "relay:entity/\(id)", label: label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? id : label, using: edit)
+        insertReferenceLink(destination: "relay:entity/\(id)", label: label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? id : label, using: edit, appendSpace: appendSpace)
     }
 
     /// Inserts a link already resolved by the host. Product target identity and
     /// authorization stay with the host; the portable codec validates its marks.
     /// The selection fence, journal and undo owner are the same as entity links.
-    public func insertReferenceLink(destination: String, label: String, using edit: ReferenceInsertion) {
+    public func insertReferenceLink(destination: String, label: String, using edit: ReferenceInsertion, appendSpace: Bool = true) {
         guard edit.kind == .entity else { failure = InlineAtomEditFailure.changed.localizedDescription; return }
         let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
         let link: [String: Any] = ["href": destination, "target": "_blank",
                                    "rel": "noopener noreferrer nofollow", "class": NSNull(), "title": NSNull()]
         do { try RelayMarkSourceCodec.validateTextAttributes(["link": link]) }
         catch { failure = error.localizedDescription; return }
-        insertReferenceContent([.text(label.isEmpty ? destination : label, attributes: ["link": link]), .text(" ")],
-                               using: edit)
+        var content: [RelayMarkNativeRichEditing.Inline] = [.text(label.isEmpty ? destination : label, attributes: ["link": link])]
+        if appendSpace { content.append(.text(" ")) }
+        insertReferenceContent(content, using: edit)
     }
 
     /// Inserts a stable #tag reference with its RelayMark source spelling.
@@ -257,12 +269,16 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
                                 .text(" ")], using: edit)
     }
 
+    public func isCurrent(_ edit: ReferenceInsertion) -> Bool {
+        isEditable && pending == nil && activeComposition == nil &&
+            edit.owner == compositionOwner && nativeSelection == edit.selection &&
+            edit.checkpoint == (try? document.encodeUpdate()) && edit.snapshot == (try? document.snapshot())
+    }
+
     private func insertReferenceContent(_ content: [RelayMarkNativeRichEditing.Inline],
                                         using edit: ReferenceInsertion) {
         do {
-            guard isEditable, pending == nil, activeComposition == nil,
-                  edit.owner == compositionOwner, nativeSelection == edit.range,
-                  edit.checkpoint == (try document.encodeUpdate()), edit.snapshot == (try document.snapshot()) else {
+            guard isCurrent(edit) else {
                 throw InlineAtomEditFailure.changed
             }
             let revisionBefore = document.revision, textBefore = textRevision

@@ -65,6 +65,29 @@ struct RelayMarkEditorSectionFoldingTests {
         #endif
     }
 
+    @Test func hostSelectionMenuUsesOnlyTheCurrentPaperRange() throws {
+        let editor = try RelayMarkEditorSession(document: try document("A phrase"), persist: { _ in })
+        let (coordinator, view) = mount(editor)
+        let range = NSRange(location: 2, length: 6)
+        var services = RelayMarkEditorServices()
+        var invoked: NSRange?
+        services.selectionMenu = { selection in
+            guard selection == range else { return [] }
+            return [RelayMarkSelectionAction(name: "Lookup") { invoked = $0; return true }]
+        }
+        #if os(macOS)
+        view.setSelectedRange(range)
+        #else
+        view.selectedRanges = [range]
+        coordinator.textViewDidChangeSelection(view)
+        #endif
+        let action = try #require(view.menuEntries(services: services).first { $0.title == "Lookup" })
+        action.run()
+        #expect(invoked == range)
+        select(2, in: view, coordinator)
+        #expect(view.menuEntries(services: services).isEmpty)
+    }
+
     /// The same names the web gives these headings (checked against
     /// paperDocumentDestinations): derived from the text and made unique.
     @Test func sectionsAreNamedAsOnTheWeb() throws {

@@ -76,6 +76,10 @@ public struct RelayMarkImageFile: Sendable, Equatable {
     public var collaboratorColor: (String) -> Color
     /// Commands on the selection that assistive technologies offer as edit actions.
     public var selectionActions: [RelayMarkSelectionAction]
+    /// Supplies editor-relative caret coordinates for the host’s inline menus.
+    public var caretAnchor: RelayMarkCaretAnchor?
+    /// Host commands offered for one nonempty text selection in paper offsets.
+    public var selectionMenu: ((NSRange) -> [RelayMarkSelectionAction])?
     /// The text view read just before the paper, such as the host's title field:
     /// VoiceOver's line-by-line reading and read-all go from it into the paper.
     public var previousTextElement: (() -> AnyObject?)?
