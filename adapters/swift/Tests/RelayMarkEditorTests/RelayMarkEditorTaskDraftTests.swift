@@ -255,25 +255,51 @@ struct RelayMarkEditorTaskDraftTests {
         #expect(reads == 2)
     }
 
-    // AppKit lays a headless view out without its paragraphs' indents, so only UIKit shows this.
 #if !os(macOS)
-    // Bug caught: on a Task paper's first open the paper's height settles after its first
-    // draw, and UIKit scaled the stale drawing to the new size, so chips and glyphs rode up
-    // over the lines above (M11 integration QA). A resize must redraw them for the new layout.
-    @Test("Resizing the paper redraws its glyphs and chips instead of scaling the old drawing")
-    func resizeRedrawsTaskDrawing() throws {
-        let paper = try Paper([["type": "taskList", "content": [
-            ["type": "taskItem", "attrs": ["checked": false, "entityId": "5b0f3c1e-6a7d-4e8f-9a0b-1c2d3e4f5a6b"],
-             "content": [["type": "paragraph", "content": [["type": "text", "text": "Buy flowers"]]]]]]]])
-        defer { paper.retire() }
-        paper.coordinator.update(paper.view)
-        paper.view.layoutIfNeeded()
-        paper.view.layer.displayIfNeeded()
-        #expect(!paper.view.layer.needsDisplay())
-        paper.view.frame.size.height += 120
-        #expect(paper.view.layer.needsDisplay(), "the old drawing would be stretched to the new size")
+    // Bug caught: on a Task paper's first open the paper's size settles after its first
+    // draw, and UIKit scaled the old drawing to the new size, so chips and glyphs rode up
+    // over the lines above (M11 integration QA). Whatever draws them, a resized paper looks
+    // like one first drawn at that size.
+    @Test("A resized paper looks like one first drawn at that size")
+    func resizedPaperLooksFreshlyDrawn() throws {
+        func item(_ checked: Bool, _ entity: String?, _ content: [[String: Any]]) -> [String: Any] {
+            ["type": "taskItem", "attrs": ["checked": checked, "entityId": entity as Any? ?? NSNull()], "content": [["type": "paragraph", "content": content]]]
+        }
+        let blocks: [[String: Any]] = [["type": "taskList", "content": [
+            item(false, "5b0f3c1e-6a7d-4e8f-9a0b-1c2d3e4f5a6b", [["type": "text", "text": "Buy flowers for the table by the door before anyone arrives on Sunday"]]),
+            item(true, nil, [["type": "text", "text": "Ask about "], ["type": "relayTag", "attrs": ["id": "9712027d-18db-448e-8514-cea7c215d6f7", "name": "today", "color": NSNull(),
+                "source": "[[Tag: 9712027d-18db-448e-8514-cea7c215d6f7 | #today]]"]]])]]]
+        func shown(_ sizes: [CGSize]) throws -> (picture: CGImage, ink: Int) {
+            let paper = try Paper(blocks), window = UIWindow(frame: CGRect(x: 0, y: 0, width: 900, height: 900))
+            defer { paper.retire(); window.isHidden = true }
+            paper.view.overrideUserInterfaceStyle = .light
+            paper.view.showsVerticalScrollIndicator = false
+            window.addSubview(paper.view)
+            window.isHidden = false
+            paper.coordinator.update(paper.view)
+            for size in sizes {
+                paper.view.frame = CGRect(origin: .zero, size: size)
+                paper.view.layoutIfNeeded()
+                CATransaction.flush()
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+            }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(bounds: paper.view.bounds, format: format).image { context in
+                UIColor.white.setFill()
+                context.fill(paper.view.bounds)
+                paper.view.layer.render(in: context.cgContext)
+            }
+            let picture = try #require(image.cgImage), bytes = try #require(picture.dataProvider?.data) as Data
+            return (picture, bytes.count { $0 < 128 })
+        }
+        let start = CGSize(width: 390, height: 600)
+        for size in [CGSize(width: 390, height: 720), CGSize(width: 700, height: 600)] {
+            let resized = try shown([start, size]), fresh = try shown([size])
+            #expect(fresh.ink > 500, "the paper drew nothing to compare")
+            #expect(resized.picture.dataProvider?.data == fresh.picture.dataProvider?.data, "\(size)")
+        }
     }
-
 #endif
 
     /// The Yjs anchor task creation sends: y-prosemirror's positions, with the
