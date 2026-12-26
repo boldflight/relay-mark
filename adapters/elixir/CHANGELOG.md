@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `<u>`, `<mark>`, `<sup>` and `<sub>` pairs import as the marks they are
+  written from, not as literal tags.
 - `RelayMark.import_source/2` keeps the marks around inline code, and
   `RelayMark.project_document_markdown/1` keeps a mark open across the runs
   that share it, so a body read and written back is unchanged. `code` excludes

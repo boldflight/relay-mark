@@ -2,6 +2,8 @@
 //! the strict rich AST; `relaymark-ast` fences are the exact identity- and
 //! metadata-bearing interchange. Readable Markdown is a derived projection.
 
+use std::collections::BTreeMap;
+
 use comrak::nodes::{AstNode, ListType, NodeValue, TableAlignment};
 use comrak::{Arena, Options};
 use serde_json::{Value, json};
@@ -12,7 +14,7 @@ use crate::inline::{TEXT_MARKS, build_entity_reference_source, map_inline, parse
 use crate::json::{self, Map};
 use crate::jsre::js_regex;
 use crate::links::{link_attributes, safe_image_source, safe_link_href};
-use crate::markdown_runs::inline_markdown;
+use crate::markdown_runs::{HTML_MARKS, inline_markdown};
 use crate::mdurl;
 use crate::registry::{directive_for_name, directive_for_type, directive_node_for_type};
 use crate::snapshot::{normalize_document, normalize_owned_document};
@@ -1018,11 +1020,46 @@ impl Converter<'_> {
         Ok(output)
     }
 
+    /// The children that are a bare `<u>`, `<mark>`, `<sup>` or `<sub>` with its
+    /// partner beside it: the mark where it opens, `None` where it closes.
+    fn paired_html_marks<'a>(&self, parent: &'a AstNode<'a>) -> BTreeMap<usize, Option<&'static str>> {
+        let (mut paired, mut open) = (BTreeMap::new(), Vec::new());
+        for (index, node) in parent.children().enumerate() {
+            let NodeValue::HtmlInline(html) = value_of(node) else { continue };
+            let html = self.raw_inline(node).unwrap_or(html);
+            if let Some((_, _, mark)) = HTML_MARKS.iter().find(|(tag, _, _)| *tag == html) {
+                open.push((index, *mark));
+            } else if let Some((_, _, mark)) = HTML_MARKS.iter().find(|(_, tag, _)| *tag == html)
+                && let Some(at) = open.iter().rposition(|(_, name)| name == mark)
+            {
+                paired.insert(open[at].0, Some(*mark));
+                paired.insert(index, None);
+                open.truncate(at);
+            }
+        }
+        paired
+    }
+
     /// Flatten comrak inlines into runs carrying their enclosing marks, with
     /// the reference runtime's literal treatment of unsafe links and images.
     fn runs<'a>(&self, parent: &'a AstNode<'a>, marks: &[Value]) -> Result<Vec<Run>> {
         let mut runs: Vec<Run> = Vec::new();
-        for node in parent.children() {
+        let paired = self.paired_html_marks(parent);
+        let mut enclosing = vec![marks.to_vec()];
+        for (index, node) in parent.children().enumerate() {
+            match paired.get(&index) {
+                Some(Some(mark)) => {
+                    let next = with_mark(&enclosing[enclosing.len() - 1], json!({"type": mark}));
+                    enclosing.push(next);
+                    continue;
+                }
+                Some(None) => {
+                    enclosing.pop();
+                    continue;
+                }
+                None => {}
+            }
+            let marks = enclosing[enclosing.len() - 1].as_slice();
             match value_of(node) {
                 NodeValue::Text(text) => {
                     let pos = node.data.borrow().sourcepos;

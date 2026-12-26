@@ -248,7 +248,17 @@ function inertInlineTokens(tokens){const output=[];for(let i=0;i<tokens.length;i
  else if(t.type==='image'&&!safeImageSource(t.attrGet('src')))output.push({type:'text',nesting:0,content:literalImage(t)});else output.push(t);
  }return output;}
 function markedText(text,marks){return mapInline({type:'text',text,...(marks.length?{marks:marks.toSorted((a,b)=>marksOrder.indexOf(a.type)-marksOrder.indexOf(b.type))}:{})});}
-function inline(tokens){const output=[],marks=[];for(const t of inertInlineTokens(tokens)){if(t.nesting){const types={strong:'bold',em:'italic',s:'strike',link:'link'};const key=t.type.replace(/_(open|close)$/,'');const mark=types[key];if(!mark)throw new TypeError('Unsupported inline '+t.type);// A mark nested in the same mark (`**a **b** c**`) merges into it.
+// Marks Markdown has no syntax for are written as bare inline HTML pairs. A tag
+// without its partner inside the same emphasis or link stays text.
+const htmlMarks={u:'underline',mark:'highlight',sup:'superscript',sub:'subscript'};
+function pairHTMLMarks(tokens){const output=[...tokens],open=[];for(const [index,t] of tokens.entries()){
+ if(t.nesting===1)open.push(null);else if(t.nesting===-1){while(open.pop()!==null);}
+ const [,close,name]=t.type==='html_inline'&&/^<(\/?)(u|mark|sup|sub)>$/.exec(t.content)||[];if(!name)continue;
+ if(!close){open.push({name,index});continue;}
+ let at=open.length-1;while(open[at]&&open[at].name!==name)at--;if(!open[at])continue;
+ output[open[at].index]={type:name+'_open',nesting:1};output[index]={type:name+'_close',nesting:-1};open.length=at;
+ }return output;}
+function inline(tokens){const output=[],marks=[];for(const t of inertInlineTokens(pairHTMLMarks(tokens))){if(t.nesting){const types={strong:'bold',em:'italic',s:'strike',link:'link',...htmlMarks};const key=t.type.replace(/_(open|close)$/,'');const mark=types[key];if(!mark)throw new TypeError('Unsupported inline '+t.type);// A mark nested in the same mark (`**a **b** c**`) merges into it.
  if(t.nesting===1)marks.push(marks.some(m=>m?.type===mark)?null:mark==='link'?{type:'link',attrs:linkAttributes(t.attrGet('href'),{title:t.attrGet('title')})}:{type:mark});else marks.pop();continue;}
  if(t.type==='html_inline'&&/^<!--relay-task-draft:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}-->$/u.test(t.content)){const previous=output.at(-1);if(previous?.type==='text'&&previous.text.endsWith(' ')){previous.text=previous.text.slice(0,-1);if(!previous.text)output.pop();}continue;}
  if(t.type==='relay_atom'){output.push(t.meta);continue;}

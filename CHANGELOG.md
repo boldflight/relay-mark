@@ -4,6 +4,7 @@
 
 - `code` combines with every other mark: bold, italic, struck, linked and agent-written text can hold inline code. Before, importing Markdown dropped the marks around a code span. The editor schema hash changes; a TipTap host sets `excludes: 'code'` on its Code mark.
 - Readable Markdown keeps a mark open across the runs that share it, so a bold phrase with code, italic or a reference in it reads back as it was written. Before, it closed and reopened every mark on every run and left spaces inside the delimiters, and the next import turned those delimiters into literal asterisks. Shared cases: `spec/relaymark/collaboration/fixtures/markdown-mark-runs.json`.
+- Underline, highlight, superscript and subscript, which readable Markdown writes as `<u>`, `<mark>`, `<sup>` and `<sub>`, import back as those marks. Before, they came back as literal tags. A tag with attributes or without its partner stays text, and literal text that looks like one of these tags is written escaped.
 - Swift: Inline Code no longer clears bold, italic, strikethrough or a link, those commands no longer clear code, and inline code takes a link.
 
 ## Unreleased: long-form and reference text
