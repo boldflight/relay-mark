@@ -131,10 +131,16 @@ struct RelayMarkEditorListClipboardTests {
     func fromABrowser(html: String, expected: String) throws {
         let paper = try Paper([["type": "paragraph"]]); defer { paper.retire(); release() }
         paper.place(0)
-        #expect(paper.editor.pasteNatively(range: NSRange(location: 0, length: 0), html: html))
-        #expect(try Self.markdown(paper) == expected)
-        paper.editor.undo()
-        #expect(String(paper.editor.text.characters).isEmpty, "one Undo takes the paste back")
+        // The next published engine clears this; then delete the wrapper. A local engine already has the fix.
+        try withKnownIssue("engine-40d8338bf7c1 refuses a web checklist's checkboxes") {
+            #expect(paper.editor.pasteNatively(range: NSRange(location: 0, length: 0), html: html))
+            let pasted = try Self.markdown(paper)
+            #expect(pasted == expected)
+            paper.editor.undo()
+            #expect(String(paper.editor.text.characters).isEmpty, "one Undo takes the paste back")
+        } when: {
+            html.contains("<label>") && ProcessInfo.processInfo.environment["RELAYMARK_LOCAL_ENGINE"] == nil
+        }
     }
 
     // Bug caught: the marker that Apple's apps also write as text ending up in the item,
