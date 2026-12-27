@@ -5,6 +5,7 @@
 - Swift: every checklist item in the editor draws the glyph the web draws, in place of the system's checkbox: a ring, green with a check once ticked. An item linked to a Task shows the status from `RelayMarkEditorSession.linkedTaskStatus`. All have one size beside the same text, and a checklist line is as tall as a bullet's.
 - Swift: a tap or click on the glyph ticks the item again, and Undo takes it back. A linked item goes to `onLinkedTaskItem`, as before.
 - Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
+- Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
 
 ## Elixir adapter 0.7.14
 

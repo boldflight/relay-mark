@@ -259,9 +259,10 @@ struct RelayMarkEditorTaskDraftTests {
     // Bug caught: on a Task paper's first open the paper's size settles after its first
     // draw, and UIKit scaled the old drawing to the new size, so chips and glyphs rode up
     // over the lines above (M11 integration QA). Whatever draws them, a resized paper looks
-    // like one first drawn at that size.
-    @Test("A resized paper looks like one first drawn at that size")
-    func resizedPaperLooksFreshlyDrawn() throws {
+    // like one first drawn at that size. On a 3x screen a chip measured again after a resize
+    // also came out a third of a point narrower than when it was measured before it had a screen.
+    @Test("A resized paper looks like one first drawn at that size", arguments: [2.0, 3])
+    func resizedPaperLooksFreshlyDrawn(screenScale: CGFloat) throws {
         func item(_ checked: Bool, _ entity: String?, _ content: [[String: Any]]) -> [String: Any] {
             ["type": "taskItem", "attrs": ["checked": checked, "entityId": entity as Any? ?? NSNull()], "content": [["type": "paragraph", "content": content]]]
         }
@@ -272,6 +273,8 @@ struct RelayMarkEditorTaskDraftTests {
         func shown(_ sizes: [CGSize]) throws -> (picture: CGImage, ink: Int) {
             let paper = try Paper(blocks), window = UIWindow(frame: CGRect(x: 0, y: 0, width: 900, height: 900))
             defer { paper.retire(); window.isHidden = true }
+            window.traitOverrides.displayScale = screenScale
+            paper.view.traitOverrides.displayScale = screenScale
             paper.view.overrideUserInterfaceStyle = .light
             paper.view.showsVerticalScrollIndicator = false
             window.addSubview(paper.view)
