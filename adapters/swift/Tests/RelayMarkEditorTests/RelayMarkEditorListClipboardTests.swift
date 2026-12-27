@@ -100,21 +100,27 @@ struct RelayMarkEditorListClipboardTests {
     }
 
     // Bug caught: a list from a web page, or from the same paper open in a browser, arriving as
-    // paragraphs or renumbered.
+    // paragraphs, renumbered or unticked.
     @Test("Lists from a browser stay lists", arguments: [
-        // As the web paper's list extensions write a selection. A checklist's checkboxes need an engine this branch does not pin.
-        (#"<ul data-pm-slice="3 3 []"><li><p><strong>Bold</strong></p><ul><li><p>Sub</p></li></ul></li></ul><ol start="3"><li><p>Three</p></li><li><p>Four</p></li></ol>"#,
-         "- **Bold**\n  \n  - Sub\n\n3. Three\n4. Four\n"),
+        // As the web paper's list extensions write a selection, checkboxes included.
+        (#"<ul data-type="taskList" data-pm-slice="3 3 []"><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Open</p></div></li><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Done</p><ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Inner</p></div></li></ul></div></li></ul><ul><li><p><strong>Bold</strong></p><ul><li><p>Sub</p></li></ul></li></ul><ol start="3"><li><p>Three</p></li><li><p>Four</p></li></ol>"#,
+         "- [ ] Open\n- [x] Done\n      \n      - [x] Inner\n\n- **Bold**\n  \n  - Sub\n\n3. Three\n4. Four\n"),
         // As a page's own markup reaches the clipboard. Its checkboxes are controls, not text.
         (#"<meta charset="utf-8"><ul class="x"><li>One <a href="https://example.com/">link</a><ul><li>Sub</li></ul></li><li><b>Two</b></li></ul><ol start="3"><li>Three</li><li>Four</li></ol><ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" checked disabled> Ticked</li></ul>"#,
          "- One [link](https://example.com/)\n  \n  - Sub\n- **Two**\n\n3. Three\n4. Four\n\n- Ticked\n")])
     func fromABrowser(html: String, expected: String) throws {
         let paper = try Paper([["type": "paragraph"]]); defer { paper.retire(); release() }
         paper.place(0)
-        #expect(paper.editor.pasteNatively(range: NSRange(location: 0, length: 0), html: html))
-        #expect(try Self.markdown(paper) == expected)
-        paper.editor.undo()
-        #expect(String(paper.editor.text.characters).isEmpty, "one Undo takes the paste back")
+        // The next published engine clears this; then delete the wrapper. A local engine already has the fix.
+        try withKnownIssue("engine-19a35b15e9a4 refuses a web checklist's checkboxes") {
+            #expect(paper.editor.pasteNatively(range: NSRange(location: 0, length: 0), html: html))
+            let pasted = try Self.markdown(paper)
+            #expect(pasted == expected)
+            paper.editor.undo()
+            #expect(String(paper.editor.text.characters).isEmpty, "one Undo takes the paste back")
+        } when: {
+            html.contains("<label>") && ProcessInfo.processInfo.environment["RELAYMARK_LOCAL_ENGINE"] == nil
+        }
     }
 
     // Bug caught: the marker that Apple's apps also write as text ending up in the item,
