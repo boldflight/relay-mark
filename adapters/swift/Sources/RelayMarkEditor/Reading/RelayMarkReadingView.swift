@@ -29,7 +29,8 @@ public struct RelayMarkReadingInsets: Equatable, Sendable {
 /// editing or section controls. It shows a `RelayMarkReadingDocument` the way
 /// `RelayMarkReadingSettings` say, and reports and moves the place through a
 /// `RelayMarkReadingPosition`. It keeps its place when it is resized, when the
-/// settings change and when the same text gains marks.
+/// settings change, when the same text gains marks and when text comes or goes
+/// above it.
 @MainActor
 public struct RelayMarkReadingView {
     var document: RelayMarkReadingDocument
@@ -98,9 +99,18 @@ struct RelayMarkReadingPlace: Equatable {
     var delta = 0
     /// The passage the reader last went to, while its first line stays at the top.
     var chosen: String?
+    /// How far below that line's top the visible top was, and the lines it was measured on.
+    var past: CGFloat = 0
+    var lines: RelayMarkReadingLines?
     /// Where the visible top was once the place was put back. The place stands
     /// until someone scrolls away from there.
     var restoredTop: CGFloat?
+}
+
+/// What decides where lines break and how high they are, besides the text.
+struct RelayMarkReadingLines: Equatable {
+    var width: CGFloat
+    var style: RelayMarkReadingStyle?
 }
 
 extension RelayMarkReadingTextSurface {
@@ -124,8 +134,9 @@ extension RelayMarkReadingTextSurface {
         if !pending.animated { report() }
     }
 
-    /// Lays out the text above `offset`, whose height TextKit otherwise only estimates, then puts its line at the top.
-    func align(_ offset: Int, animated: Bool = false) {
+    /// Lays out the text above `offset`, whose height TextKit otherwise only estimates, then puts its line,
+    /// or what is `past` below its top, at the top.
+    func align(_ offset: Int, past: CGFloat = 0, animated: Bool = false) {
         guard let geometry = RelayTextKitRanges(readingManager), offset < geometry.length,
               let above = geometry.textRange(NSRange(location: 0, length: offset + 1)),
               let paragraph = geometry.location((readingStorage.string as NSString).paragraphRange(for: NSRange(location: offset, length: 0)).location),
@@ -136,7 +147,7 @@ extension RelayMarkReadingTextSurface {
         geometry.manager.invalidateLayout(for: below)
         geometry.manager.ensureLayout(for: above)
         guard let line = geometry.characterFrame(at: offset) else { return }
-        scroll(top: line.minY + containerOrigin.y, animated: animated)
+        scroll(top: line.minY + containerOrigin.y + past, animated: animated)
     }
 
     /// The view's height for text that is laid out down to a screen below `y`.
@@ -168,17 +179,43 @@ extension RelayMarkReadingTextSurface {
         if place.restoredTop != visibleTop {
             place = RelayMarkReadingPlace(offset: line.location, passage: passage?.name, delta: max(0, line.location - (start ?? 0)),
                                           chosen: place.chosen == passage?.name ? place.chosen : nil)
+            measurePlace(at: line.location)
         }
         // Before the first passage there is none to name.
         let top = start.map { $0 < NSMaxRange(line) } == true ? passage : nil
         if let position, position.top != top { position.top = top }
     }
 
-    /// Puts the remembered place back at the top after the text was laid out anew.
-    func restorePlace() {
-        guard readingLayout == .viewport, isLaidOut, place.offset > 0 else { return }
+    private var lines: RelayMarkReadingLines {
+        RelayMarkReadingLines(width: readingManager?.textContainer?.size.width ?? 0, style: reading.style)
+    }
+
+    private func measurePlace(at offset: Int) {
+        let top = RelayTextKitRanges(readingManager)?.characterFrame(at: offset).map { $0.minY + containerOrigin.y }
+        place.past = top.map { visibleTop - $0 } ?? 0
+        place.lines = lines
+    }
+
+    /// Where the remembered place is in the text shown now.
+    private var placeOffset: Int {
         let start = place.passage.flatMap { reading.ranges(of: .passage($0)).first?.location }
-        align(min(start.map { $0 + place.delta } ?? place.offset, max(0, readingStorage.length - 1)))
+        return max(0, min(start.map { $0 + place.delta } ?? place.offset, readingStorage.length - 1))
+    }
+
+    /// Puts the remembered place back after the text was laid out anew. The same
+    /// lines stay exactly where they were; when they break elsewhere, the one
+    /// that holds the place starts the page.
+    func restorePlace() {
+        let offset = placeOffset
+        // The start of the text keeps the space above it, until text comes before it.
+        guard readingLayout == .viewport, isLaidOut, place.offset > 0 || offset > 0 else { return }
+        align(offset, past: place.lines == lines ? place.past : 0)
+        holdPlace()
+    }
+
+    /// The place stands where the text is now, though it may not be the first line.
+    func holdPlace() {
+        measurePlace(at: placeOffset)
         place.restoredTop = visibleTop
     }
 
@@ -376,12 +413,20 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
 
     override func layout() {
         super.layout()
-        let moves = measuresAnew || position?.pending != nil
+        let moves = measuresAnew || position?.pending != nil, animates = position?.pending?.animated == true
         if measuresAnew { restorePlace() }
         measuresAnew = false
         moveToPending()
         // AppKit has drawn the page at the old place, in a view as high as the old text. It draws no other for a scroll during layout.
-        if moves { super.layout() }
+        // Drawing it can correct AppKit's estimate of the height, for which it scrolls: nobody else did.
+        for _ in 0..<3 where moves {
+            let top = visibleTop
+            measuresAnew = !animates
+            super.layout()
+            measuresAnew = false
+            if animates || visibleTop == top { break }
+            restorePlace()
+        }
         report()
     }
 
@@ -585,7 +630,7 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         } else if moved {
             // The text stays where UIKit left it, so a bar that comes and goes does not jolt the page.
             place = kept
-            place.restoredTop = visibleTop
+            holdPlace()
         }
         measuresAnew = false
         moveToPending()

@@ -263,14 +263,14 @@ struct RelayMarkReadingTests {
     }
 
     /// A book: chapters of verses whose paragraphs differ in length, so TextKit's estimates of what it has not laid out are wrong.
-    static func book(chapters: Int) throws -> RelayMarkReadingDocument {
+    static func book(chapters: Int, from first: Int = 1) throws -> RelayMarkReadingDocument {
         var blocks: [[String: Any]] = [], annotations: [[String: Any]] = []
         func id(_ number: Int) -> String { "b0000000000004000a" + String(format: "%015x", number) }
         func passage(_ block: String, _ start: Int, _ quote: String, _ name: String) {
             annotations.append(["id": "p\(annotations.count)", "type": "passage",
                 "anchor": ["block_id": block, "start": start, "end": start + quote.utf16.count, "quote": quote], "props": ["name": name, "label": name]])
         }
-        for chapter in 1...chapters {
+        for chapter in first..<first + chapters {
             let heading = id(chapter * 100), title = "Chapter \(chapter)"
             blocks.append(["id": heading, "type": "heading", "props": ["level": 1, "headingId": NSNull()], "content": [["type": "text", "text": title]]])
             passage(heading, 0, title, "B.\(chapter)")
@@ -347,6 +347,49 @@ struct RelayMarkReadingTests {
         shown.resize(CGSize(width: 860, height: 700))
         shown.settle()
         #expect(shown.position.top?.name == "B.3.4")
+    }
+
+    // Bug caught: text that came or went above the reader putting the line at the
+    // top flush with the page, so the words they were reading jumped by up to a line.
+    @Test(arguments: [0.0, 5, 11, 17, 23]) func textThatChangesAboveLeavesTheWordsWhereTheyWere(past: CGFloat) throws {
+        let shown = Shown(try Self.book(chapters: 6), size: CGSize(width: 390, height: 700), insets: .init(top: 20, horizontal: 20, bottom: 700))
+        shown.position.scroll(to: "B.4.6")
+        shown.settle()
+        shown.text.scroll(top: shown.text.visibleTop + past, animated: false)
+        shown.settle()
+        func words() throws -> CGFloat { try #require(shown.position.frames(of: "B.4.7").first).minY - shown.text.visibleTop }
+        let before = try words(), style = RelayMarkReadingStyle(settings: .init())
+        for (first, count) in [(3, 4), (4, 3), (1, 6), (4, 1), (2, 5)] {
+            shown.text.show(try Self.book(chapters: count, from: first), style, images: nil)
+            shown.settle()
+            #expect(abs(try words() - before) < 1, "chapters from \(first)")
+        }
+        // More room after the text is no reason to move it either.
+        shown.text.insets.bottom = 300
+        shown.settle()
+        #expect(abs(try words() - before) < 1)
+        // Lines break elsewhere at another size, so one starts the page.
+        shown.text.show(try Self.book(chapters: 5, from: 2), RelayMarkReadingStyle(settings: .init(textSize: .large)), images: nil)
+        shown.settle()
+        #expect(shown.position.top?.name == "B.4.6")
+        #expect(abs(try #require(shown.text.frames([shown.topLine()]).first).minY - shown.text.visibleTop) < 1)
+    }
+
+    // Bug caught: a chapter loaded before the first one appearing in its place.
+    @Test func textThatArrivesBeforeTheStartLeavesTheWordsThere() throws {
+        let shown = Shown(try Self.book(chapters: 2, from: 4), size: CGSize(width: 390, height: 700), insets: .init(top: 20, horizontal: 20, bottom: 700))
+        shown.settle()
+        func words() throws -> CGFloat { try #require(shown.position.frames(of: "B.4.2").first).minY - shown.text.visibleTop }
+        let before = try words()
+        shown.text.show(try Self.book(chapters: 3, from: 3), RelayMarkReadingStyle(settings: .init()), images: nil)
+        shown.settle()
+        #expect(abs(try words() - before) < 1)
+        // Nothing came before it: the start keeps the space above it.
+        let start = Shown(try Self.book(chapters: 2), size: CGSize(width: 390, height: 700))
+        start.text.show(try Self.book(chapters: 2), RelayMarkReadingStyle(settings: .init(textSize: .large)), images: nil)
+        start.text.insets.top = 20
+        start.settle()
+        #expect(start.text.visibleTop == 0)
     }
 
     #if os(iOS)
