@@ -139,8 +139,11 @@ that stops halfway to the title. It is a system tap or click recognizer, so a
 drag, a scroll and every tap on the text stay with the text view.
 
 The reading view draws the same two states. It has no source of Task statuses, so
-a linked item reads as a plain one. Table cells are a separate TextKit 1 view,
-which draws no list markers of any kind.
+a linked item reads as a plain one.
+
+Known limit: lists inside table cells show no markers. Cells are a separate
+TextKit 1 view, which draws no bullets, numbers or checkboxes, so there is no
+glyph and no tap there.
 
 The canonical bridge retains Rust/Comrak, ProseMirror/Yjs meaning, UTF-16 range
 mapping, incremental edits, marked input, persistence and semantic undo. Native
