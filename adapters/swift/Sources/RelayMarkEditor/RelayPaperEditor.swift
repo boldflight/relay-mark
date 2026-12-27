@@ -507,6 +507,9 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
         // Observed, so a host tick (which changes a task's state, not the paper's text) re-renders;
         // compared as one number, never by reading every task item per update.
         let taskState = session.taskStateRevision
+        // Observed too: an update that finds its own edit already shown reads nothing else of the
+        // text, and SwiftUI would then not call for a host's next command, such as Undo.
+        _ = session.text
         // A Task's status draws in its item's marker only: a redraw, never a re-render of the text.
         if view.paper.renderedLinkedTaskRevision != session.linkedTaskRevision {
             view.paper.renderedLinkedTaskRevision = session.linkedTaskRevision
