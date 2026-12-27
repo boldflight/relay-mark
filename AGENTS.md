@@ -69,6 +69,16 @@ adapters.
   pin an exact Xcode version in policy or automation; newer stable releases are
   adopted without a policy edit (Douglas, November 6, 2026).
 
+## Swift tests
+
+- Write new Swift tests with Swift Testing (`@Test`, `#expect`, `#require`), and
+  new UI tests with its UI testing support.
+- Use XCTest only where an API still needs its runtime, or inside a suite that
+  already uses it.
+- Move an existing XCTest suite over when you are already changing it, not as a
+  separate sweep. Never drop or loosen a check to move it.
+- This is a direction, not a gate: an XCTest suite is no reason to hold a change.
+
 ## Native text editing primitives — standing rule (Douglas, 2026-11-13)
 
 This rule supersedes earlier feature-parity directions or examples that encourage
