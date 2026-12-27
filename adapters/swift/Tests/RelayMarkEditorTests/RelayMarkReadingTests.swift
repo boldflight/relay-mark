@@ -42,9 +42,12 @@ struct RelayMarkReadingTests {
             text.insets = insets
             #if os(macOS)
             window.isReleasedWhenClosed = false
+            // Pictures are compared as dark on light, whatever the system shows.
+            window.appearance = NSAppearance(named: .aqua)
             scroll.documentView = text
             window.contentView = scroll
             #else
+            window.overrideUserInterfaceStyle = .light
             window.addSubview(text)
             window.isHidden = false
             #endif
@@ -365,6 +368,41 @@ struct RelayMarkReadingTests {
             #expect(shown.position.top?.name == "B.24.5", "\(size)")
             #expect(abs(try #require(shown.position.frames(of: "B.24.5").first).minY - shown.text.visibleTop) < 2, "\(size)")
         }
+    }
+    #endif
+
+    #if os(iOS)
+    // Bug caught: turning a device at the end of a book. The safe area changes
+    // before the text's width, UIKit moves the last page for it, and the view took
+    // that for the reader scrolling back by some verses.
+    @Test func aChangedSafeAreaKeepsThePlace() throws {
+        let shown = Shown(try Self.book(chapters: 50), size: CGSize(width: 420, height: 700))
+        func margins(bottom: CGFloat, top: CGFloat = 0) {
+            shown.text.contentInset = UIEdgeInsets(top: top, left: 0, bottom: bottom, right: 0)
+        }
+        shown.position.scroll(to: "B.50.30")
+        shown.settle()
+        let verse = try #require(shown.position.top?.name)
+        for bottom in [200.0, 25, 34] {
+            margins(bottom: bottom)
+            shown.resize(CGSize(width: 860, height: 700))
+            shown.settle()
+            margins(bottom: 0)
+            shown.resize(CGSize(width: 420, height: 700))
+            shown.settle()
+            #expect(shown.position.top?.name == verse, "\(bottom)")
+        }
+        // A bar over the text moves neither the text nor the place.
+        shown.position.scroll(to: "B.24.5")
+        shown.settle()
+        let offset = shown.text.contentOffset.y
+        margins(bottom: 0, top: 44)
+        shown.settle()
+        #expect(shown.text.contentOffset.y == offset)
+        margins(bottom: 0)
+        shown.settle()
+        #expect(shown.text.contentOffset.y == offset)
+        #expect(shown.position.top?.name == "B.24.5")
     }
     #endif
 

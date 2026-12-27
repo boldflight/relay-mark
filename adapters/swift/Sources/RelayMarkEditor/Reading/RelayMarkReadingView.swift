@@ -145,12 +145,16 @@ extension RelayMarkReadingTextSurface {
         guard let manager = readingManager else { return 0 }
         let top = y - containerOrigin.y
         // The manager's own bounds can still be the estimate from before.
-        var bottom = manager.usageBoundsForTextContainer.maxY
+        var bottom = manager.usageBoundsForTextContainer.maxY, last: CGFloat = 0, ends = true
         let from = manager.textLayoutFragment(for: CGPoint(x: 0, y: max(0, top)))?.rangeInElement.location
         manager.enumerateTextLayoutFragments(from: from, options: [.ensuresLayout]) { fragment in
-            bottom = max(bottom, fragment.layoutFragmentFrame.maxY)
-            return fragment.layoutFragmentFrame.maxY < top + screen
+            last = fragment.layoutFragmentFrame.maxY
+            bottom = max(bottom, last)
+            ends = last < top + screen
+            return ends
         }
+        // The text ends on this screen, so its height is known.
+        if ends, last > 0 { bottom = last }
         return bottom + insets.top + insets.bottom
     }
 
@@ -455,6 +459,7 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
     private var contentStorage: NSTextContentStorage?
     private var scrolling: NSKeyValueObservation?
     private var laidOutWidth: CGFloat = 0
+    private var laidOutMargins = UIEdgeInsets.zero
     /// The text or the space for it changed, so UIKit's next layout measures it and may move it.
     private var measuresAnew = false
     private var stopElements: [RelayMarkReadingElement]?
@@ -532,10 +537,20 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         if size == super.bounds.size { change() } else { UIView.performWithoutAnimation(change) }
     }
 
+    /// A bar or the safe area changed. At the end of a book UIKit moves the text
+    /// for that, and nobody scrolled.
+    private var marginsMoved: Bool { adjustedContentInset != laidOutMargins && !isTracking && !isDecelerating }
+
+    override func adjustedContentInsetDidChange() {
+        super.adjustedContentInsetDidChange()
+        setNeedsLayout()
+    }
+
     override func layoutSubviews() {
-        let resized = bounds.width != laidOutWidth, kept = place
+        let resized = bounds.width != laidOutWidth, moved = marginsMoved, kept = place
         fit(width: bounds.width)
         super.layoutSubviews()
+        laidOutMargins = adjustedContentInset
         guard bounds.width > 0 else { return }
         if resized || measuresAnew {
             // Laying out the text moves the offset too: still nobody scrolled.
@@ -543,6 +558,10 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
             laidOutWidth = bounds.width
             place = kept
             restorePlace()
+        } else if moved {
+            // The text stays where UIKit left it, so a bar that comes and goes does not jolt the page.
+            place = kept
+            place.restoredTop = visibleTop
         }
         measuresAnew = false
         moveToPending()
@@ -564,9 +583,10 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         let target = convert(CGPoint(x: 0, y: y), to: scroller).y - margins.top
         func furthest() -> CGFloat { max(-margins.top, scroller.contentSize.height + margins.bottom - scroller.bounds.height) }
         if scroller === self {
-            // UIKit sets the new height later, and the old one would stop the scroll short.
-            let height = heightShowing(y, screen: bounds.height)
-            if contentSize.height < height { contentSize.height = height }
+            // UIKit sets the new height later, in whole points. Until then a shorter old one would stop the
+            // scroll, and a taller one would let it past the end, for UIKit to pull back as if someone scrolled.
+            let height = heightShowing(y, screen: bounds.height).rounded(.up)
+            if contentSize.height != height { contentSize.height = height }
         }
         scroller.setContentOffset(CGPoint(x: scroller.contentOffset.x, y: min(target, furthest())),
                                   animated: animated && !UIAccessibility.isReduceMotionEnabled)
@@ -580,7 +600,7 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         scrolling = window == nil ? nil : scroller?.observe(\.contentOffset) { [weak self] _, _ in
             MainActor.assumeIsolated {
                 // A new width or text moves the offset before it is laid out: nobody scrolled.
-                guard let self, !self.measuresAnew, self.bounds.width == self.laidOutWidth else { return }
+                guard let self, !self.measuresAnew, !self.marginsMoved, self.bounds.width == self.laidOutWidth else { return }
                 self.report()
             }
         }

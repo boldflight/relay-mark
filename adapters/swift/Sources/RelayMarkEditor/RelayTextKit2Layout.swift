@@ -104,7 +104,10 @@ class RelayHostingAttachmentView<Content: View>: PlatformTableView {
     #endif
 
     @discardableResult func layout(width: CGFloat) -> CGSize {
-        let measured = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        // SwiftUI rounds to the screen's pixels, and TextKit first measures before the view has a
+        // screen. Whole points are the same on every screen, so a later measure moves nothing.
+        let fitted = host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude))
+        let measured = CGSize(width: fitted.width.rounded(.up), height: fitted.height.rounded(.up))
         frame.size = measured
         return measured
     }

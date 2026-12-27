@@ -6,6 +6,8 @@
 - Swift: a tap or click on the glyph ticks the item again, and Undo takes it back. A linked item goes to `onLinkedTaskItem`, as before.
 - Swift: at large text sizes a list's titles share one column that clears its markers. Before, a ticked title stood further right than an unticked one, titles touched their glyph or number, and wrapped lines could start left of the line above.
 - Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
+- Swift fix (iPhone and iPad): on the last page of a long text, `RelayMarkReadingView` lost the reader's place by several verses when the device turned or its safe area changed. The place now stays, and the last line is shown whole. A bar that comes or goes over the text moves neither.
+- Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
 
 ## Unreleased: marks around inline code
 
