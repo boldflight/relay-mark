@@ -313,86 +313,6 @@ struct RelayMarkEditorChecklistGlyphTests {
         #expect(widths.allSatisfy { abs($0 - expected) <= 1.5 }, "\(widths), not \(expected)")
     }
 
-    /// Every character's place, in container coordinates: where the caret goes and a tap lands.
-    static func carets(_ shown: Shown) throws -> [CGRect] {
-        let manager = try #require(shown.paper.view.textLayoutManager), content = try #require(manager.textContentManager)
-        manager.ensureLayout(for: manager.documentRange)
-        return try (0..<shown.paper.view.paperStorage.length).map { offset in
-            let start = try #require(content.location(content.documentRange.location, offsetBy: offset))
-            let range = try #require(NSTextRange(location: start, end: content.location(start, offsetBy: 1)))
-            var place = CGRect.null
-            manager.enumerateTextSegments(in: range, type: .standard, options: []) { _, frame, _, _ in place = frame; return false }
-            return place
-        }
-    }
-
-    // Bug caught: a ticked title further right than an unticked one, a title touching its
-    // glyph or number, or a wrapped line starting left of the title above it.
-    @Test("At every text size titles share a column clear of their markers", arguments: sizes)
-    func titleColumns(size: CGFloat) throws {
-        let wrapping = "HHH HHH HHH HHH HHH HHH HHH HHH HHH HHH HHH"
-        let lists: [(blocks: [String: Any], items: Int)] = [
-            (["type": "taskList", "content": [Self.item("HHH"), Self.item("HHH", checked: true), Self.item("HHH", entity: Self.entity(2)), Self.item("HHH", checked: true, entity: Self.entity(3))]], 4),
-            (Self.list("bulletList", ["HHH", "HHH"]), 2), (Self.list("orderedList", Array(repeating: "HHH", count: 28)), 28),
-        ]
-        for (blocks, items) in lists {
-            let shown = try Shown([blocks], status: Self.status()), stock = try Shown([blocks], stock: true)
-            defer { shown.close(); stock.close() }
-            shown.setFont(size: size); stock.setFont(size: size)
-            let carets = try Self.carets(shown), before = try Self.carets(stock), titles = (0..<items).map { carets[$0 * 4].minX }
-            #expect(Set(titles).count == 1, "\(titles)")
-            #expect(zip(carets, before).allSatisfy { $0.minY == $1.minY && $0.height == $1.height }, "a line moved or grew")
-            #expect(titles[0] >= 36)
-            // At the paper's own size TextKit's column already clears every marker.
-            if size == 15 { #expect(carets == before) }
-            let picture = try shown.picture()
-            // A phone's text view leaves the last rows, near its home indicator, out of a picture.
-            for index in [0, 1, 2, 3, 9, 10] where try index < items && shown.row(at: index * 4).maxY <= 350 {
-                let row = try shown.row(at: index * 4), left = shown.paper.view.paperOrigin.x + titles[0]
-                let marker = picture.within(CGRect(x: 0, y: row.minY, width: left - 1, height: row.height), \.ink)
-                // Less a point the column is rounded down by, and the soft edge of the drawing.
-                #expect(left - marker.maxX >= size * (items == 28 ? 0.25 : 0.4) - 1.6, "item \(index): \(marker), title at \(left)")
-            }
-        }
-        // The widest two-digit number, and a wrapped title, whose later lines start where it does.
-        let numbered = try Shown([["type": "orderedList", "attrs": ["start": 28], "content": (Self.list("orderedList", [wrapping, "HHH"])["content"] as Any)]]); defer { numbered.close() }
-        numbered.setFont(size: size)
-        let carets = try Self.carets(numbered), first = carets[0], later = try #require(carets.first { $0.minY > first.minY })
-        #expect(later.minX == first.minX && carets[wrapping.utf16.count + 1].minX == first.minX)
-        let row = try numbered.row(at: 0), left = numbered.paper.view.paperOrigin.x + first.minX
-        let marker = try numbered.picture().within(CGRect(x: 0, y: row.minY, width: left - 1, height: row.height), \.ink)
-        #expect(marker.width > size && left - marker.maxX >= size * 0.25 - 1.6, "\(marker), title at \(left)")
-    }
-
-    // Bug caught: a wider column that leaves the caret, a tap or a selection where TextKit's own column was.
-    @Test("The caret and taps follow a title in a wider column")
-    func caretInAWiderColumn() throws {
-        let shown = try Shown([["type": "taskList", "content": [Self.item("HHH", nested: [Self.item("HHH", checked: true)]), Self.empty]], Self.list("orderedList", ["HHH"])]); defer { shown.close() }
-        shown.setFont(size: 30)
-        let view = shown.paper.view, picture = try shown.picture(), carets = try Self.carets(shown), stock = [36, 72, 36, 36] as [CGFloat]
-        for (index, offset) in [0, 4, 8, 9].enumerated() {
-            let row = try shown.row(at: offset), x = view.paperOrigin.x + carets[offset].minX
-            #expect(carets[offset].minX > stock[index] + 5, "\(offset)")
-            guard offset != 8 else { continue }
-            let title = picture.within(CGRect(x: x - 1, y: row.minY, width: 200, height: row.height), \.ink)
-            #expect(abs(title.minX - x) <= 4 && title.width > 40, "\(offset): \(title) \(x)")
-            for letter in 0..<3 {
-                let point = CGPoint(x: view.paperOrigin.x + carets[offset + letter].minX + 2, y: row.midY)
-                #if os(macOS)
-                #expect(view.characterIndexForInsertion(at: point) == offset + letter)
-                #else
-                #expect(try view.offset(from: view.beginningOfDocument, to: #require(view.closestPosition(to: point))) == offset + letter)
-                #endif
-            }
-        }
-        shown.paper.place(12)
-        shown.paper.type("x")
-        #expect(try Self.carets(shown)[9].minX == carets[9].minX)
-        let (glyph, title) = try places(shown, 1), tap = try #require(view.checklistTap)
-        #expect(!tap.toggle(at: CGPoint(x: title.x - 3, y: title.y)))
-        #expect(tap.toggle(at: CGPoint(x: glyph.x + 16, y: glyph.y)) && !shown.paper.editor.nativeTaskItems[1].checked)
-    }
-
     // Bug caught: a status changed elsewhere staying drawn as it was until the
     // paper is edited, or a change rendering the paper's text again.
     @Test("A status change redraws the glyph and never the text")
@@ -748,11 +668,8 @@ struct RelayMarkEditorChecklistGlyphTests {
             let words = ["Plain", "Ticked", "In progress", "", "Done", "Last"]
             let checklist: [String: Any] = ["type": "taskList", "content": [Self.item("Plain"), Self.item("Ticked", checked: true),
                 Self.item("In progress", entity: Self.entity(2)), Self.empty, Self.item("Done", checked: true, entity: Self.entity(3)), Self.item("Last")]]
-            // The numbers pass from one digit to two.
-            var numbers = Self.list("orderedList", words.map { $0.isEmpty ? "Line" : $0 })
-            numbers["attrs"] = ["start": 7]
-            for size in [15, 30, 47] as [CGFloat] {
-                let columns = try [checklist, Self.list("bulletList", words.map { $0.isEmpty ? "Line" : $0 }), numbers].map { list in
+            for size in [15, 30] as [CGFloat] {
+                let columns = try [checklist, Self.list("bulletList", words.map { $0.isEmpty ? "Line" : $0 }), Self.list("orderedList", words.map { $0.isEmpty ? "Line" : $0 })].map { list in
                     let shown = try Shown([list], dark: dark) { id, _ in Int(id.suffix(12)).map { .init(Self.shapes[$0], tint: tints[$0]) } }
                     defer { shown.close() }
                     shown.setFont(size: size)

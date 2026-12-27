@@ -2082,7 +2082,6 @@ extension RelayPaperTextView {
 
     /// How TextKit lays out and draws a paragraph: its own way, with a glyph for a checklist item's marker.
     func paperFragment(for element: NSTextElement) -> NSTextLayoutFragment {
-        RelayListElement.fit(element)
         guard let item = element as? NSTextListElement, let checked = item.checklistState else {
             return NSTextLayoutFragment(textElement: element, range: element.elementRange)
         }

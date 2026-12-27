@@ -31,7 +31,7 @@ final class RelayChecklistFragment: NSTextLayoutFragment {
 
     /// The marker TextKit laid out, the square the glyph fills and where the title
     /// starts. The glyph has the design's proportion to the text, within the line's
-    /// height. It is centred where an unticked marker is, or as near as leaves the title clear.
+    /// height. It is centred on the marker, or as near as leaves the title clear.
     private var slot: (marker: CGRect, glyph: CGRect, title: CGFloat)? {
         guard let element = textElement as? NSTextListElement, let line = textLineFragments.first else { return nil }
         let shown = line.attributedString.string as NSString
@@ -45,8 +45,7 @@ final class RelayChecklistFragment: NSTextLayoutFragment {
         let edges = [x(marker.location), x(NSMaxRange(marker))].sorted(), width = edges[1] - edges[0], title = x(start)
         guard width > 0 else { return nil }
         let diameter = min(font.pointSize * RelayMarkTaskGlyph.sizePerPoint, bounds.height)
-        let half = RelayListElement.checkbox(font) / 2, clear = diameter / 2 + Self.gap
-        let middle = title > edges[0] ? edges[0] + half : edges[1] - half
+        let middle = (edges[0] + edges[1]) / 2, clear = diameter / 2 + Self.gap
         let centre = title > middle ? min(middle, title - clear) : max(middle, title + clear)
         return (CGRect(x: edges[0], y: bounds.minY, width: width, height: bounds.height),
                 CGRect(x: centre - diameter / 2, y: bounds.midY - diameter / 2, width: diameter, height: diameter), title)

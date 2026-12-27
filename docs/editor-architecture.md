@@ -138,25 +138,9 @@ hit test is the marker rectangle TextKit reports, widened to a comfortable targe
 that stops halfway to the title. It is a system tap or click recognizer, so a
 drag, a scroll and every tap on the text stay with the text view.
 
-TextKit sets a list's title 36 points in at every text size. Where a marker needs
-more room, `RelayListElement` moves that paragraph's tab stop and wrapped-line
-indent so the title clears it by a share of the text size: 0.4 after a bullet or
-the glyph, 0.25 after the widest two-digit number. The room
-depends on the kind of list and the text size, not on the item: ticked, unticked
-and linked items share one column, and numbers have room for two digits. At the
-paper's own size the column is TextKit's. Each nested level still starts 36 points
-further in. The class overrides only the documented
-`NSTextListElement.attributedString` and is set on the element TextKit made, from
-the same layout-fragment hook; TextKit still lays out every line, and the stored
-text does not change. If a system stops reading that string, lists look as
-TextKit draws them.
-
-The reading view draws the same two states and columns. It has no source of Task
-statuses, so a linked item reads as a plain one.
-
-Known limit: lists inside table cells show no markers. Cells are a separate
-TextKit 1 view, which draws no bullets, numbers or checkboxes, so there is no
-glyph and no tap there.
+The reading view draws the same two states. It has no source of Task statuses, so
+a linked item reads as a plain one. Table cells are a separate TextKit 1 view,
+which draws no list markers of any kind.
 
 The canonical bridge retains Rust/Comrak, ProseMirror/Yjs meaning, UTF-16 range
 mapping, incremental edits, marked input, persistence and semantic undo. Native

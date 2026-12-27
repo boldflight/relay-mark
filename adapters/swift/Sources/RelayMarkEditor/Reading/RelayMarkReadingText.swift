@@ -65,7 +65,6 @@ final class RelayMarkReadingText {
     /// A checklist item shows the glyph the editor shows, in the palette's secondary colour.
     /// There is no source of Task statuses here, so a linked item reads as a plain one.
     func fragment(for element: NSTextElement) -> NSTextLayoutFragment {
-        RelayListElement.fit(element)
         guard let item = element as? NSTextListElement, let checked = item.checklistState else {
             return NSTextLayoutFragment(textElement: element, range: element.elementRange)
         }
