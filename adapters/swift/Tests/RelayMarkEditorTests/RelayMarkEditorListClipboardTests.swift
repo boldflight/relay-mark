@@ -119,6 +119,95 @@ struct RelayMarkEditorListClipboardTests {
         #expect(try Self.read(rtf()) == ["{box}|Open", "{check}|Done"])
     }
 
+    // Bug caught: a list from a web page, or from the same paper open in a browser, arriving as
+    // paragraphs, renumbered or unticked.
+    @Test("Lists from a browser stay lists", arguments: [
+        // As the web paper's list extensions write a selection, checkboxes included.
+        (#"<ul data-type="taskList" data-pm-slice="3 3 []"><li data-checked="false" data-type="taskItem"><label><input type="checkbox"><span></span></label><div><p>Open</p></div></li><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Done</p><ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox" checked="checked"><span></span></label><div><p>Inner</p></div></li></ul></div></li></ul><ul><li><p><strong>Bold</strong></p><ul><li><p>Sub</p></li></ul></li></ul><ol start="3"><li><p>Three</p></li><li><p>Four</p></li></ol>"#,
+         "- [ ] Open\n- [x] Done\n      \n      - [x] Inner\n\n- **Bold**\n  \n  - Sub\n\n3. Three\n4. Four\n"),
+        // As a page's own markup reaches the clipboard. Its checkboxes are controls, not text.
+        (#"<meta charset="utf-8"><ul class="x"><li>One <a href="https://example.com/">link</a><ul><li>Sub</li></ul></li><li><b>Two</b></li></ul><ol start="3"><li>Three</li><li>Four</li></ol><ul class="contains-task-list"><li class="task-list-item"><input type="checkbox" checked disabled> Ticked</li></ul>"#,
+         "- One [link](https://example.com/)\n  \n  - Sub\n- **Two**\n\n3. Three\n4. Four\n\n- Ticked\n")])
+    func fromABrowser(html: String, expected: String) throws {
+        let paper = try Paper([["type": "paragraph"]]); defer { paper.retire(); release() }
+        paper.place(0)
+        #expect(paper.editor.pasteNatively(range: NSRange(location: 0, length: 0), html: html))
+        #expect(try Self.markdown(paper) == expected)
+        paper.editor.undo()
+        #expect(String(paper.editor.text.characters).isEmpty, "one Undo takes the paste back")
+    }
+
+    // Bug caught: the marker that Apple's apps also write as text ending up in the item,
+    // or the list arriving as paragraphs.
+    @Test("Lists from Apple's apps stay lists")
+    func fromAnAppleApp() throws {
+        let item = { (list: Int, level: Int, marker: String, text: String) in #"\ls\#(list)\ilvl\#(level) {\listtext"# + "\t\(marker)\t}\(text)\\\n" }
+        let level = { (format: String, start: Int) in #"{\listlevel\levelnfc23\levelstartat\#(start){\*\levelmarker \{\#(format)\}}{\leveltext\'01\u8226 ;}{\levelnumbers;}}"# }
+        let rtf = #"{\rtf1\ansi{\fonttbl\f0\fswiss Helvetica;}{\*\listtable{\list"# + level("disc", 1) + level("disc", 1)
+            + #"{\listname ;}\listid1}{\list"# + level("decimal", 3) + #"{\listname ;}\listid2}{\list"# + level("box", 1) + #"{\listname ;}\listid3}{\list"#
+            + level("check", 1) + #"{\listname ;}\listid4}}{\*\listoverridetable{\listoverride\listid1\ls1}{\listoverride\listid2\ls2}{\listoverride\listid3\ls3}{\listoverride\listid4\ls4}}\pard\f0\fs24 "#
+            + item(1, 0, #"\u8226 "#, "One") + item(1, 1, #"\u8226 "#, "Sub") + #"\pard "# + item(2, 0, "3", "Three") + item(2, 0, "4", "Four")
+            + #"\pard "# + item(3, 0, #"\u9744 "#, "Open") + #"\pard "# + item(4, 0, #"\u9745 "#, "Done") + #"\pard After}"#
+        let paper = try Paper([["type": "paragraph"]]); defer { paper.retire(); release() }
+        #if os(macOS)
+        pasteboard.clearContents()
+        pasteboard.setData(Data(rtf.utf8), forType: .rtf)
+        #else
+        pasteboard.items = [[UTType.rtf.identifier: Data(rtf.utf8)]]
+        #endif
+        paper.view.clipboard = pasteboard
+        paper.place(0)
+        paper.view.paste(nil)
+        #expect(try Self.markdown(paper) == "- One\n  \n  - Sub\n\n3. Three\n4. Four\n\n- [ ] Open\n- [x] Done\n\nAfter\n")
+    }
+
+    #if os(macOS)
+    // Bug caught: a dragged checklist losing its boxes, though a copied one has them.
+    // AppKit asks for a drag's contents through the same call as a copy.
+    @Test("A drag out of the paper has the box and check")
+    func dragged() throws {
+        let paper = try Paper(Self.lists); defer { paper.retire(); release() }
+        paper.place(0, length: 9)
+        #expect(paper.view.writeSelection(to: pasteboard, types: paper.view.writablePasteboardTypes))
+        #expect(try Self.read(rtf()) == ["{box}|Open", "{check}|Done"])
+    }
+    #else
+    private final class Drag: NSObject, UITextDragRequest {
+        let dragRange: UITextRange, suggestedItems = [UIDragItem(itemProvider: NSItemProvider(object: "suggested" as NSString))]
+        let existingItems: [UIDragItem] = [], isSelected = true
+        var dragSession: any UIDragSession { fatalError("not asked for") }
+        init(_ range: UITextRange) { dragRange = range }
+    }
+
+    // Bug caught: a dragged checklist losing its boxes, though a copied one has them.
+    @Test("A drag out of the paper or the reading view has the box and check", arguments: [false, true])
+    func dragged(reading: Bool) async throws {
+        let paper = try Paper(Self.lists); defer { paper.retire(); release() }
+        let reader = RelayMarkReadingTextView.textKit2()
+        reader.show(try RelayMarkReadingDocument(RelayMarkSourceCodec.parseDocument("- [ ] Open\n- [x] Done\n\nPlain\n", namespace: "drag"),
+                                                 source: .edition(id: "drag", revision: "1")), RelayMarkReadingStyle(settings: .init()), images: nil)
+        let view: UITextView & UITextDragDelegate = reading ? reader : paper.view
+        #expect(view.textDragDelegate === view, "UIKit asks the view itself")
+        func items(_ range: NSRange) throws -> (Drag, [UIDragItem]) {
+            let start = try #require(view.position(from: view.beginningOfDocument, offset: range.location))
+            let end = try #require(view.position(from: start, offset: range.length))
+            let request = Drag(try #require(view.textRange(from: start, to: end)))
+            return (request, try #require(view.textDraggableView?(view, itemsForDrag: request)))
+        }
+        let provider = try #require(items(NSRange(location: 0, length: 9)).1.first).itemProvider
+        let data = try await withCheckedThrowingContinuation { (done: CheckedContinuation<Data, any Error>) in
+            provider.loadDataRepresentation(forTypeIdentifier: UTType.flatRTFD.identifier) { data, error in
+                done.resume(with: data.map(Result.success) ?? .failure(error ?? CocoaError(.fileReadUnknown)))
+            }
+        }
+        let rich = try NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
+        #expect(Self.read(rich) == ["{box}|Open", "{check}|Done"])
+        // Text without a checklist drags as UIKit suggests.
+        let plain = (view.text as NSString).range(of: reading ? "Plain" : "After"), (request, suggested) = try items(plain)
+        #expect(suggested == request.suggestedItems)
+    }
+    #endif
+
     static func markdown(_ paper: Paper) throws -> String {
         try RelayMarkSourceCodec.projectDocumentMarkdown(paper.editor.document.authoredDocument())
     }
