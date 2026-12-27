@@ -533,6 +533,9 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         view.isEditable = false
         view.isSelectable = true
         view.alwaysBounceVertical = true
+        // UIKit scrolls a text view's selection above the keyboard. Nobody types here, and once a
+        // keyboard has been up it is announced again at every new size of the window.
+        NotificationCenter.default.removeObserver(view, name: UIResponder.keyboardDidShowNotification, object: nil)
         view.register([.onScrollingOutOfViewport, .onEditingInlineParagraphs],
                       forTextAttachmentViewProviderType: RelayTableAttachmentViewProvider.self)
         return view

@@ -9,6 +9,7 @@
 - Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
 - Swift fix (iPhone and iPad): on the last page of a long text, `RelayMarkReadingView` lost the reader's place by several verses when the device turned or its safe area changed. The place now stays, and the last line is shown whole. A bar that comes or goes over the text moves neither.
 - Swift fix: `RelayMarkReadingView` keeps the words exactly where they are when text above them comes or goes, also at the very start of the text. Before, the page moved by up to a line. On the Mac it could also lose the place by a page. When the width or the settings change, the line that holds the place starts the page, as before.
+- Swift fix (iPhone and iPad): once a keyboard had been up anywhere in the app, unfolding, turning or resizing it scrolled a `RelayMarkReadingView` that had been tapped to its selection, or to the start of the text without one. It now keeps its place.
 - Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
 
 ## Unreleased: marks around inline code

@@ -415,6 +415,28 @@ struct RelayMarkReadingTests {
     #endif
 
     #if os(iOS)
+    // Bug caught: unfolding a phone after its keyboard had been up. UIKit then
+    // announces the keyboard again, and text with the focus scrolled to its
+    // selection: the start of the book, when the last tap only put the keyboard away.
+    @Test(arguments: [NSRange(location: 0, length: 0), NSRange(location: 3000, length: 20)])
+    func aKeyboardElsewhereDoesNotScrollTheText(to selection: NSRange) throws {
+        let shown = Shown(try Self.book(chapters: 6), size: CGSize(width: 420, height: 800))
+        shown.window.makeKeyAndVisible()
+        shown.position.scroll(to: "B.4.6")
+        shown.settle()
+        try #require(shown.text.becomeFirstResponder())
+        shown.text.selectedRange = selection
+        let keyboard = CGRect(x: 0, y: 800, width: 420, height: 0)
+        NotificationCenter.default.post(name: UIResponder.keyboardDidShowNotification, object: shown.window.screen, userInfo: [
+            UIResponder.keyboardFrameBeginUserInfoKey: keyboard, UIResponder.keyboardFrameEndUserInfoKey: keyboard,
+            UIResponder.keyboardAnimationDurationUserInfoKey: 0.0, UIResponder.keyboardIsLocalUserInfoKey: true])
+        // Nothing moves an animation on in a test's window.
+        #expect(!shown.text.isScrollAnimating)
+        #expect(shown.position.top?.name == "B.4.6")
+    }
+    #endif
+
+    #if os(iOS)
     // Bug caught: turning a device at the end of a book. The safe area changes
     // before the text's width, UIKit moves the last page for it, and the view took
     // that for the reader scrolling back by some verses.
