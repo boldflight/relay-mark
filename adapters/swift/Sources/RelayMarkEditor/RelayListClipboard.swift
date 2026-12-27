@@ -34,21 +34,41 @@ enum RelayListClipboard {
             changed = changed || table != nil
             result.append(table ?? text.attributedSubstring(from: range))
         }
-        var lists: [ObjectIdentifier: NSTextList] = [:]
-        result.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: result.length)) { value, range, _ in
-            guard let style = value as? NSParagraphStyle, style.textLists.contains(where: { shown($0) != nil }),
-                  let copy = style.mutableCopy() as? NSMutableParagraphStyle else { return }
-            copy.textLists = style.textLists.map { list in
-                guard let marker = shown(list) else { return list }
-                if let known = lists[ObjectIdentifier(list)] { return known }
-                let written = NSTextList(markerFormat: marker, options: 0)
-                lists[ObjectIdentifier(list)] = written
-                return written
-            }
-            result.addAttribute(.paragraphStyle, value: copy, range: range)
-            changed = true
+        return writeLists(in: result) || changed ? result : nil
+    }
+
+    /// Gives checklist items the system's markers; false when there are none. Rich text keeps one
+    /// marker for each level of an outermost list, so an item whose lists differ from those
+    /// before it starts lists of its own, and a numbered list among them goes on at its next number.
+    private static func writeLists(in result: NSMutableAttributedString) -> Bool {
+        func lists(at place: Int) -> [NSTextList] {
+            (result.attribute(.paragraphStyle, at: place, effectiveRange: nil) as? NSParagraphStyle)?.textLists ?? []
         }
-        return changed ? result : nil
+        let plain = result.string as NSString
+        var found = false
+        result.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: plain.length)) { value, _, stop in
+            found = (value as? NSParagraphStyle)?.textLists.contains { shown($0) != nil } == true
+            if found { stop.pointee = true }
+        }
+        guard found else { return false }
+        var levels: [(source: NSTextList, written: NSTextList)] = [], counts: [ObjectIdentifier: Int] = [:], at = 0
+        while at < plain.length {
+            let range = plain.paragraphRange(for: NSRange(location: at, length: 0)), source = lists(at: at)
+            at = NSMaxRange(range)
+            guard let last = source.last else { levels = []; continue }
+            if zip(levels, source).contains(where: { $0.source !== $1 }) { levels = [] }
+            for list in source.dropFirst(levels.count) {
+                let written = NSTextList(markerFormat: shown(list) ?? list.markerFormat, options: Int(list.listOptions.rawValue))
+                written.startingItemNumber = list.startingItemNumber + counts[ObjectIdentifier(list), default: 0]
+                levels.append((list, written))
+            }
+            counts[ObjectIdentifier(last), default: 0] += 1
+            guard let style = result.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle,
+                  let copy = style.mutableCopy() as? NSMutableParagraphStyle else { continue }
+            copy.textLists = levels.prefix(source.count).map(\.written)
+            result.addAttribute(.paragraphStyle, value: copy, range: range)
+        }
+        return true
     }
 
     #if !os(macOS)
@@ -77,24 +97,29 @@ enum RelayListClipboard {
     static func html(_ rich: NSAttributedString) -> String? {
         let plain = rich.string as NSString
         guard plain.contains("\n"), !plain.contains("\u{FFFC}") else { return nil }
-        var html = "", open: [Kind] = [], hasLists = false, at = 0
-        func close() { html += "</li></" + (open.removeLast().isNumber ? "ol>" : "ul>") }
+        var html = "", open: [(kind: Kind, depth: Int, next: Int)] = [], hasLists = false, at = 0
+        func close() { html += "</li></" + (open.removeLast().kind.isNumber ? "ol>" : "ul>") }
         while at < plain.length {
             var end = 0, contentsEnd = 0
             plain.getParagraphStart(nil, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: at, length: 0))
             let lists = (rich.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle)?.textLists ?? []
-            while open.count > lists.count { close() }
+            let deepest = open.count
+            while let last = open.last, last.depth > lists.count { close() }
             if let list = lists.last {
                 hasLists = true
                 let kind = Kind(list)
-                if open.count == lists.count {
-                    if open.last == kind { html += "</li>" } else { close() }
+                if let last = open.last, last.depth == lists.count {
+                    // After a nested list, rich text can go on with the same numbers as another list.
+                    let goesOn = open.count < deepest && kind.isNumber && last.kind.isNumber && list.startingItemNumber == last.next
+                    if last.kind == kind || goesOn { html += "</li>"; open[open.count - 1].kind = kind } else { close() }
                 }
-                if open.count < lists.count {
+                // A copy can start inside a nested list, so its first level need not be the outermost.
+                if open.last?.depth != lists.count {
                     let start = kind.isNumber && list.startingItemNumber != 1 ? " start=\"\(list.startingItemNumber)\"" : ""
                     html += kind.isNumber ? "<ol\(start)>" : kind == .task ? "<ul data-relay-task-list=\"true\">" : "<ul>"
-                    open.append(kind)
+                    open.append((kind, lists.count, list.startingItemNumber))
                 }
+                open[open.count - 1].next += 1
                 html += kind == .task ? "<li data-checked=\"\(list.markerFormat == .check)\">" : "<li>"
             }
             html += "<p>" + inline(rich.attributedSubstring(from: NSRange(location: at, length: contentsEnd - at))) + "</p>"

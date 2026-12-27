@@ -86,6 +86,98 @@ struct RelayMarkEditorListClipboardTests {
         #expect(other.editor.nativeTaskItems.isEmpty && String(other.editor.text.characters).isEmpty, "one Undo takes the paste back")
     }
 
+    /// `source` copied whole, or the text in `range`, and pasted into `other` at `offset`; `offset` nil pastes where nobody has tapped.
+    func paste(_ source: Paper, range: NSRange? = nil, into other: Paper, at offset: Int? = nil) {
+        source.view.clipboard = pasteboard
+        other.view.clipboard = pasteboard
+        source.place(range?.location ?? 0, length: range?.length ?? source.view.viewLength)
+        source.view.copy(nil)
+        if let offset { other.place(offset) }
+        other.view.paste(nil)
+        other.coordinator.update(other.view)
+    }
+
+    static func paragraph(_ text: String) -> [String: Any] {
+        ["type": "paragraph", "content": text.isEmpty ? [] : [["type": "text", "text": text]]]
+    }
+
+    // Bug caught: lists arriving as plain paragraphs in a paper that was opened and not yet tapped.
+    @Test("Lists paste into a paper nobody has tapped", arguments: ["", "Already here"])
+    func untouched(text: String) throws {
+        let paper = try Paper(Self.lists), other = try Paper([Self.paragraph(text)])
+        defer { paper.retire(); other.retire(); release() }
+        let tapped = try Paper([Self.paragraph(text)]); defer { tapped.retire() }
+        #expect(other.editor.nativeSelection == nil)
+        #if os(macOS)
+        let place = other.view.selectedRange().location
+        #else
+        let place = other.view.selectedRange.location
+        #endif
+        paste(paper, into: other)
+        paste(paper, into: tapped, at: place)
+        #expect(other.editor.nativeTaskItems.map(\.checked).suffix(3) == [true, true, false])
+        #expect(try Self.markdown(other) == Self.markdown(tapped))
+    }
+
+    // Bug caught: rich text keeps one marker for each level of a list, so a nested item took the tick of the first.
+    @Test("Every nested item keeps its own tick", arguments: [[false, true, false], [true, false, true]])
+    func nestedTicks(ticks: [Bool]) throws {
+        let deepest = [Glyphs.item("x", checked: !ticks[0]), Glyphs.item("y", checked: ticks[0])]
+        let nested = ticks.enumerated().map { Glyphs.item("n\($0)", checked: $1, nested: $0 == 1 ? deepest : []) }
+        let numbered: [String: Any] = ["type": "orderedList", "content": [
+            ["type": "listItem", "content": [Self.paragraph("One"), ["type": "taskList", "content": ticks.map { Glyphs.item("o", checked: $0) }]]],
+            ["type": "listItem", "content": [Self.paragraph("Two")]]]]
+        let paper = try Paper([["type": "taskList", "content": [Glyphs.item("Top", nested: nested), Glyphs.item("Next", checked: true)]], numbered])
+        let other = try Paper([Self.paragraph("")])
+        defer { paper.retire(); other.retire(); release() }
+        paste(paper, into: other, at: 0)
+        #expect(try Self.markdown(other) == Self.markdown(paper))
+        // Another app reads each item's own box or check.
+        #expect(try Self.read(rtf()).map { $0.contains("{check}|") }.prefix(6) == [false, ticks[0], ticks[1], !ticks[0], ticks[0], ticks[2]])
+        // And the number after nested ticks, which its own list then starts from.
+        let rich = try rtf(), two = (rich.string as NSString).range(of: "Two").location
+        let list = try #require((rich.attribute(.paragraphStyle, at: two, effectiveRange: nil) as? NSParagraphStyle)?.textLists.last)
+        #expect(list.startingItemNumber == 2)
+    }
+
+    // Bug caught: the second nested item going under the first, when the copy starts inside a nested list.
+    @Test("A copy that starts in a nested list keeps its items beside each other")
+    func fromNested() throws {
+        let paper = try Paper([["type": "taskList", "content": [Glyphs.item("Top", nested: [Glyphs.item("a"), Glyphs.item("b", checked: true)]), Glyphs.item("Next")]]])
+        let other = try Paper([Self.paragraph("")])
+        defer { paper.retire(); other.retire(); release() }
+        paste(paper, range: NSRange(location: 4, length: 8), into: other, at: 0)
+        #expect(try Self.markdown(other) == "- [ ] a\n- [x] b\n\n- [ ] Next\n")
+    }
+
+    // Bug caught: the caret going back into the first pasted paragraph, so typing on splits it.
+    @Test("The caret follows a paste", arguments: ["|", "Pasted here:|", "Pasted here:\n|", "|\nBelow", "Before |after"])
+    func caret(around: String) throws {
+        let place = (around as NSString).range(of: "|").location
+        let paper = try Paper([Self.paragraph("Before we go")] + Self.lists.prefix(3))
+        let other = try Paper(around.replacingOccurrences(of: "|", with: "").components(separatedBy: "\n").map(Self.paragraph))
+        defer { paper.retire(); other.retire(); release() }
+        paste(paper, into: other, at: place)
+        let end = NSMaxRange((other.view.paperStorage.string as NSString).range(of: "Two"))
+        #expect(other.editor.nativeSelection == NSRange(location: end, length: 0))
+        #if os(macOS)
+        #expect(other.view.selectedRange() == NSRange(location: end, length: 0))
+        #else
+        #expect(other.view.selectedRange == NSRange(location: end, length: 0))
+        #endif
+    }
+
+    // Bug caught: the second of two clipboard items going into the first one's opening paragraph.
+    @Test("Several clipboard items paste in order")
+    func inOrder() async throws {
+        let paper = try Paper([Self.paragraph("")]); defer { paper.retire(); release() }
+        paper.place(0)
+        let paste = try paper.editor.prepareStructuredClipboards(html: ["<p>First</p><ul><li>item</li></ul>", "<p>Second</p>"],
+                                                                 capture: paper.editor.captureStructuredPaste())
+        try await paper.editor.insertStructuredPaste(paste) { _ in }
+        #expect(String(paper.editor.text.characters).replacingOccurrences(of: "\n", with: "") == "FirstitemSecond")
+    }
+
     // Bug caught: a word copied out of a checklist item turning the empty line it is pasted into, into a list.
     @Test("Part of one item pastes as words")
     func partOfALine() throws {
