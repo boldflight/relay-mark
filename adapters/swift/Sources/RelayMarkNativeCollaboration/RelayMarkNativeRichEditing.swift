@@ -454,7 +454,7 @@ public enum RelayMarkNativeRichEditing {
             let trace = try PMClipboardFitTrace(slice), stepIndex = transform.steps.count
             try transform.replaceRange(from, to, slice, sourceTrace: trace)
             guard transform.steps.count > stepIndex, let step = transform.steps.last,
-                  let end = step.ranges.last.map({ $0.0 + $0.2 }) else {
+                  let end = step.ranges.first.map({ $0.0 + $0.2 }) else {
                 throw RelayMarkNativeDocument.Failure.unsupportedProseEdit
             }
             items.append(["clipboard_slice": slice.json(), "source_trace": try trace.json(), "step_index": stepIndex])
@@ -480,7 +480,8 @@ public enum RelayMarkNativeRichEditing {
             clipboardSourceTrace: items.count == 1 ? items[0]["source_trace"] as? [String: Any] : nil,
             clipboardItems: items.count > 1 ? items : nil, window: scope?.nodes, outside: scope?.outside,
             items: scope?.items)
-        let end = transform.steps.last?.ranges.last.map { $0.0 + $0.2 }
+        // A step with two ranges carries the text after the caret along between them, so the paste ends with the first.
+        let end = transform.steps.last?.ranges.first.map { $0.0 + $0.2 }
         let selected = end.flatMap { try? updated.resolve($0) }.flatMap { PMCommands.near($0) }
         let head: Int?
         if case .text(let position)? = selected { head = position } else { head = nil }

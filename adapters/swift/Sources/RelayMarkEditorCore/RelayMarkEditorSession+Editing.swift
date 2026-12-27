@@ -1068,8 +1068,10 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
 
     /// Pastes HTML that references no media, so there is nothing for the host to authorize.
     package func pasteNatively(range: NSRange, html: String) -> Bool {
-        guard html.utf16.count <= 1_048_576, canInsertBlock else { return false }
+        guard html.utf16.count <= 1_048_576 else { return false }
+        // First: a paper nobody has tapped has no caret, and nothing can be inserted without one.
         setNativeSelection(range)
+        guard canInsertBlock else { return false }
         do { try insert(prepareStructuredClipboard(html: html, capture: captureStructuredPaste())) } catch { return false }
         return true
     }
