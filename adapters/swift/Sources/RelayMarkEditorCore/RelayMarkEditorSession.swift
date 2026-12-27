@@ -220,12 +220,12 @@ public final class RelayMarkEditorSession {
     /// that entity's own update; nil, or false from it, leaves it unchanged.
     @ObservationIgnored public var onLinkedTaskItem: ((RelayMarkCollaborativeProse.TaskItem) -> Bool)?
     /// The glyph of a linked item's Task, given the Task's entity and the item's
-    /// checkbox, drawn in its task chip; nil when the host has none, and the chip
-    /// shows the checkbox state.
+    /// checkbox, drawn in place of the checkbox; nil when the host has none, and
+    /// the item shows its ordinary checkbox.
     @ObservationIgnored public var linkedTaskStatus: ((_ entityID: String, _ checked: Bool) -> RelayMarkTaskGlyph?)? {
         didSet { linkedTasksChanged() }
     }
-    /// Advances when linked Tasks' statuses may have changed; the view redraws its chips.
+    /// Advances when linked Tasks' statuses may have changed; the view redraws them.
     public internal(set) var linkedTaskRevision = 0
     /// Each Task's status as the host last answered, until it reports a change.
     @ObservationIgnored var linkedTaskStatuses: [LinkedTaskKey: RelayMarkTaskGlyph?] = [:]
