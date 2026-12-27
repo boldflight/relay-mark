@@ -20,6 +20,17 @@ extension RelayMarkTaskGlyph.Tint {
 }
 
 extension RelayMarkTaskGlyph {
+    /// What VoiceOver says of a checklist item linked to a Task that shows this glyph.
+    var spokenTask: String {
+        switch shape {
+        case .open: String(localized: "Task, to do", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.")
+        case .dashed: String(localized: "Task, backlog", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.")
+        case .half: String(localized: "Task, in progress", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.")
+        case .done: String(localized: "Task, done", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.")
+        case .cancelled: String(localized: "Task, cancelled", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.")
+        }
+    }
+
     /// Draws the glyph filling the square `rect` with the resolved tint.
     public func draw(in context: CGContext, rect: CGRect, tint color: CGColor) {
         let diameter = min(rect.width, rect.height)

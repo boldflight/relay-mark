@@ -117,8 +117,19 @@ with `@testable import`. The session's contract with the text view
 
 Apple's OS 27 `NSTextView` and `UITextView` own TextKit 2 rendering, input,
 selection and hit testing. `NSParagraphStyle.textLists` owns bullets, numbers and
-checklist markers. No Relay line-layout fragment, glyph rectangle reconstruction,
-marker gutter, nearest-character scan or custom caret painting remains.
+checklist markers. No glyph rectangle reconstruction, marker gutter,
+nearest-character scan or custom caret painting remains.
+
+One paragraph kind has a Relay layout fragment: a checklist item linked to a
+Task. `RelayLinkedTaskFragment`, supplied through the documented
+`NSTextLayoutManagerDelegate` hook, keeps TextKit's layout and drawing, leaves
+out the marker's own characters and draws the Task's status there, at the
+position the system's line fragment reports. The stored text keeps its ordinary
+marker, so offsets, selection, copying and editing cost are those of any
+checklist, and a status change is a redraw. With no status, or if a system lays
+the marker out differently, the ordinary checkbox shows. Plain checklist items
+and every other paragraph use TextKit's own fragment. The reading view has no
+source of statuses and shows checkboxes.
 
 The canonical bridge retains Rust/Comrak, ProseMirror/Yjs meaning, UTF-16 range
 mapping, incremental edits, marked input, persistence and semantic undo. Native
