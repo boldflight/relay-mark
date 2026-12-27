@@ -87,6 +87,7 @@ function importCanonicalClipboardHTML({html,namespace}){
   if([...declared,wrappers].some(n=>!Number.isSafeInteger(n)||n<0||n>128))throw TypeError('Clipboard Slice depth limit');
   context=JSON.parse(match[4]);if(!Array.isArray(context)||context.length%2||context.length>256)throw TypeError('Invalid clipboard context');
   marker.removeAttribute('data-pm-slice');
+  removeTaskControls(dom.body);
   for(let i=0;i<wrappers;i++){
    if(root.childNodes.length!==1||root.firstChild.nodeType!==1||!['table','tbody','tr'].includes(root.firstChild.localName))throw TypeError('Invalid clipboard table wrapper');
    if(root.firstChild.attributes.length)throw TypeError('Unexpected clipboard wrapper attributes');
@@ -138,6 +139,19 @@ function closeClipboardSlice(slice,openStart,openEnd){
 
 // Explicit recovery of the former maintained web clipboard export spelling.
 // Live web writers emit only data-relaymark-id; document recovery stays strict.
+// An editor's copied checklist item draws its checkbox beside the body, and marks
+// an item that shows a chip. Neither is content: data-checked is the item's state.
+function removeTaskControls(root){
+ for(const item of root.querySelectorAll('li[data-type="taskItem"]')){
+  item.removeAttribute('data-has-chip');
+  const [label,body,...rest]=item.childNodes;
+  if(rest.length||label?.localName!=='label'||body?.localName!=='div'||label.attributes.length||body.attributes.length)continue;
+  const [input,face,...more]=label.childNodes;
+  if(more.length||input?.localName!=='input'||input.getAttribute('type')!=='checkbox'||face&&(face.localName!=='span'||face.childNodes.length))continue;
+  while(body.firstChild)item.appendChild(body.firstChild);
+  label.remove();body.remove();
+ }
+}
 function normalizeClipboardIdentities(root){
  let count=0;
  for(const element of root.querySelectorAll('[data-relaymarkid]')){

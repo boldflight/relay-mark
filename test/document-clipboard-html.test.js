@@ -73,3 +73,18 @@ test('former clipboard identity spelling is explicit recovery only and conflicts
  assert.throws(()=>read('<p data-relaymarkid="old" data-relaymark-id="new">literal</p>'),/Conflicting clipboard structural identity/);
  assert.equal(read('<p data-relaymark-id="canonical">literal</p>').normalizations.some(n=>n.operation==='normalize_clipboard_structural_identity'),false);
 });
+
+// The exact markup ProseMirror copies from a paper on the web, where the task
+// item draws its own checkbox. Bug caught: the control refusing the whole paste.
+test('a checklist copied from an editor keeps its ticks, nesting and linked item without its checkboxes',()=>{
+ const id='11111111-1111-4111-8111-111111111111',control=checked=>`<label><input type="checkbox"${checked?' checked="checked"':''}><span></span></label>`;
+ const item=(checked,body,more='')=>`<li data-checked="${checked}" data-type="taskItem"${more}>${control(checked)}<div>${body}</div></li>`;
+ const html=`<ul data-type="taskList" data-pm-slice="3 3 []">${item(false,'<p>Open</p>')}${item(true,
+  `<p>Done</p><ul data-type="taskList">${item(true,'<p>Inner</p>',` data-entity-id="${id}" data-has-chip="live"`)}</ul>`)}</ul>`;
+ const {slice}=read(html),[open,done]=slice.content[0].content,inner=done.content[1].content[0];
+ assert.deepEqual([slice.content.length,slice.openStart,slice.openEnd],[1,3,3]);
+ assert.deepEqual([open,done,inner].map(node=>[node.type,node.attrs.checked,node.attrs.entityId,node.content[0].content[0].text]),
+  [['taskItem',false,null,'Open'],['taskItem',true,null,'Done'],['taskItem',true,id,'Inner']]);
+ // Words inside the control are not a control: nothing is dropped silently.
+ assert.throws(()=>read(html.replace('<span></span>','<span>Keep me</span>')),/Unsupported retained HTML element label/);
+});
