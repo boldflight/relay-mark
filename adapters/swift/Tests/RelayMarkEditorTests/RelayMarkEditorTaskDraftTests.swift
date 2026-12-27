@@ -189,17 +189,17 @@ struct RelayMarkEditorTaskDraftTests {
             ["type": "taskItem", "attrs": ["checked": false, "entityId": "5b0f3c1e-6a7d-4e8f-9a0b-1c2d3e4f5a6b"],
              "content": [["type": "paragraph", "content": [["type": "text", "text": "Call Ana"]]]]]]]])
         defer { paper.retire() }
-        func drawnMarker() -> String? {
+        func drawnMarker() -> NSTextList.MarkerFormat? {
             paper.coordinator.update(paper.view)
             let style = paper.view.paperStorage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
-            return style?.textLists.last?.markerFormat.rawValue
+            return style?.textLists.last?.markerFormat
         }
-        #expect(drawnMarker() == "☐")
+        #expect(drawnMarker() == .untickedItem)
         let item = try #require(paper.editor.nativeTaskItems.first)
         // The host's command, after its domain action: the same call applyLinkedTaskToggle makes.
         _ = try paper.editor.toggleTaskItems(item)
         #expect(paper.editor.nativeTaskItems.map(\.checked) == [true])
-        #expect(drawnMarker() == "☑")
+        #expect(drawnMarker() == .tickedItem)
         #expect(paper.view.paper.taskItems.map(\.checked) == [true])
     }
 

@@ -75,13 +75,13 @@ import AppKit
         editor.setNativeSelection(task.firstParagraphRange)
         coordinator.update(view)
         let before = try #require(view.typingAttributes[.paragraphStyle] as? NSParagraphStyle)
-        #expect(before.textLists.last?.markerFormat.rawValue == "☑")
+        #expect(before.textLists.last?.markerFormat == .tickedItem)
         view.insertText("Title", replacementRange: view.selectedRange())
         #expect(editor.failure == nil)
         #expect(editor.nativeTaskItems.first { $0.firstParagraphRange.location == task.firstParagraphRange.location }?.checked == true)
         let after = try #require(view.textStorage?.attribute(.paragraphStyle, at: task.firstParagraphRange.location,
             effectiveRange: nil) as? NSParagraphStyle)
-        #expect(after.textLists.last?.markerFormat.rawValue == "☑")
+        #expect(after.textLists.last?.markerFormat == .tickedItem)
     }
 
     @Test func listContextsBelongToOneEditorAndResetForNewProjections() throws {

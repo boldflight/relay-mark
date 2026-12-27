@@ -231,7 +231,7 @@ struct RelayMarkEditorChecklistGlyphTests {
         defer { stock.close(); shown.close() }
         #expect(Self.ownFragments(stock) == 0 && Self.ownFragments(shown) == 7)
         let before = try stock.picture(), after = try shown.picture()
-        #expect(before.dark.width > 80, "the paper drew nothing to compare")
+        #expect(before.dark.width > 60, "the paper drew nothing to compare")
         var glyphs: [[UInt8]] = []
         for index in 0..<7 {
             let row = try shown.row(index)
@@ -242,9 +242,9 @@ struct RelayMarkEditorChecklistGlyphTests {
             #expect(before.part(marker) != after.part(marker), "marker \(index)")
             #expect(!glyphs.contains(after.part(marker)), "item \(index) looks like another")
             glyphs.append(after.part(marker))
-            // No glyph has black in it and an unticked checkbox is black: none of it shows beneath.
+            // No glyph has black in it and the text is black: no marker of the system's shows beneath.
             let left = after.part(marker)
-            #expect(!stride(from: 0, to: left.count, by: 4).contains { left[$0] < 100 && left[$0 + 1] < 100 }, "a checkbox under \(index)")
+            #expect(!stride(from: 0, to: left.count, by: 4).contains { left[$0] < 100 && left[$0 + 1] < 100 }, "a marker under \(index)")
         }
         // The plain two: a neutral ring, then the green disc of a done Task.
         let plain = try after.within(shown.row(0), \.leading), ticked = try after.within(shown.row(1), \.leading)
@@ -253,33 +253,49 @@ struct RelayMarkEditorChecklistGlyphTests {
         #expect(shown.paper.view.textLayoutManager != nil)
     }
 
-    /// Lays out a checkbox, then says its marker is another one.
+    /// A checklist item whose marker the system lays out as something else.
     final class OtherMarker: NSTextList {
-        nonisolated(unsafe) static var changed = false
-        override func marker(forItemNumber number: Int) -> String { Self.changed ? "?" : super.marker(forItemNumber: number) }
+        override func marker(forItemNumber number: Int) -> String { "?" }
     }
 
-    // Bug caught: an item with no marker at all where the system lays one out in a way the glyph cannot follow.
-    @Test("Where the marker is not found the system's checkbox shows")
-    func fallback() throws {
-        OtherMarker.changed = false
-        defer { OtherMarker.changed = false }
+    // Bug caught: an item with no marker at all, or one that reads as a bullet, where the
+    // system lays the marker out in a way the glyph does not expect.
+    @Test("The glyph is drawn whatever marker the system lays out")
+    func anyMarker() throws {
         let blocks = [["type": "taskList", "content": [Self.item("Call Ana")]]] as [[String: Any]]
-        let stock = try Shown(blocks, stock: true), shown = try Shown(blocks); defer { stock.close(); shown.close() }
+        let shown = try Shown(blocks); defer { shown.close() }
+        let expected = try shown.picture().within(shown.row(0), \.leading)
         let storage = shown.paper.view.paperStorage, style = NSMutableParagraphStyle()
         style.setParagraphStyle(try #require(storage.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle))
         style.textLists = [OtherMarker(markerFormat: .untickedItem, options: 0)]
         shown.paper.view.performPaperEdit { storage.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: storage.length)) }
         try #require(Self.ownFragments(shown) == 1)
-        try #require(try shown.picture() != stock.picture())
-        OtherMarker.changed = true
-        #if os(macOS)
-        func display(_ view: NSView) { view.needsDisplay = true; view.subviews.forEach(display) }
-        display(shown.paper.view)
-        #else
-        shown.paper.view.setNeedsDisplay()
-        #endif
-        #expect(try shown.picture() == stock.picture())
+        #expect(try shown.picture().within(shown.row(0), \.leading) == expected)
+    }
+
+    // Bug caught: large checklist titles starting in another column than the list lines
+    // beside them, or than each other when one is ticked, and wrapped lines left of both.
+    @Test("At every text size ticked, unticked and wrapped titles share the bullets' column", arguments: sizes)
+    func oneColumn(size: CGFloat) throws {
+        let long = "Wrapped onto a second line at every size there is in this test"
+        let shown = try Shown([["type": "taskList", "content": [Self.item("Home"), Self.item("Home", checked: true), Self.item(long)]],
+                               Self.list("bulletList", ["Home"])]); defer { shown.close() }
+        shown.setFont(size: size)
+        let manager = try #require(shown.paper.view.textLayoutManager), content = try #require(manager.textContentManager)
+        manager.ensureLayout(for: manager.documentRange)
+        func starts(_ offset: Int) throws -> [CGFloat] {
+            let place = try #require(content.location(content.documentRange.location, offsetBy: offset))
+            let fragment = try #require(manager.textLayoutFragment(for: place)), length = try #require(fragment.textElement?.elementRange.map { content.offset(from: $0.location, to: $0.endLocation) })
+            return fragment.textLineFragments.enumerated().map { index, line in
+                let before = index > 0 ? line.characterRange.location : line.attributedString.length - length
+                return line.typographicBounds.minX + line.locationForCharacter(at: before).x
+            }
+        }
+        let text = shown.paper.view.paperStorage.string as NSString, items = shown.paper.editor.nativeTaskItems.map(\.firstParagraphRange.location)
+        let bullet = try starts(text.range(of: "Home", options: .backwards).location)[0]
+        let titles = try items.flatMap { try starts($0) }
+        try #require(titles.count >= 4)
+        #expect(titles.allSatisfy { abs($0 - bullet) <= 0.5 }, "\(titles), not \(bullet)")
     }
 
     nonisolated static let sizes: [CGFloat] = [15, 16, 17, 19, 20, 21, 23, 24, 28, 30, 33, 36, 40, 47, 53]
@@ -301,12 +317,12 @@ struct RelayMarkEditorChecklistGlyphTests {
             #expect(try shown.row(index).height == bullet.height, "item \(index)")
             if index > 0 { #expect(try shown.row(index).minY - shown.row(index - 1).minY == number.minY - bullet.minY, "item \(index)") }
         }
-        let picture = try shown.picture(), expected = min(size * 1.2, bullet.height)
+        let picture = try shown.picture(), expected = min(size * 1.2, bullet.height, 29.8)
         var widths: [CGFloat] = []
         for index in 0..<4 where try shown.row(index).maxY <= 420 {
             let row = try shown.row(index)
             let glyph = picture.within(row, \.leading), title = picture.within(CGRect(x: glyph.maxX + 0.5, y: row.minY, width: 300, height: row.height), \.ink)
-            #expect(index == 3 ? title.isNull : title.minX - glyph.maxX >= 3, "\(glyph) \(title)")
+            #expect(index == 3 ? title.isNull : title.minX - glyph.maxX >= min(size, 24.8) * 0.25 - 0.5, "\(glyph) \(title)")
             #expect(abs(glyph.midY - row.midY) <= 1, "\(glyph) \(row)")
             widths.append(glyph.width)
         }
@@ -376,12 +392,10 @@ struct RelayMarkEditorChecklistGlyphTests {
         defer { shown.close(); plain.close() }
         let row = try shown.row(1), glyph = try shown.picture().red, stock = try plain.picture()
         try #require(abs(glyph.midY - row.midY) <= 1 && glyph.height < 20, "\(glyph) \(row)")
-        // The plain checkbox's own ink, left of the nested title.
-        let marker = (Int(glyph.minX)..<Int(glyph.maxX)).filter { x in
-            stock.part(CGRect(x: CGFloat(x), y: row.minY, width: 1, height: row.height)).contains { $0 < 128 }
-        }
-        try #require(glyph.minX > 38 && marker.count > 2, "\(glyph)")
-        #expect(abs(CGFloat(marker.first! + marker.last! + 1) / 2 - glyph.midX) <= 1.5, "\(marker) \(glyph)")
+        // The nested title's own column, one indent wide.
+        let title = stock.within(row, \.ink)
+        try #require(title.minX > 70, "\(title)")
+        #expect(glyph.minX > title.minX - 36 && glyph.maxX < title.minX - 3, "\(glyph) \(title)")
     }
 
     // Bug caught: a status only sighted people get, since the glyph is drawn and never read.
@@ -665,32 +679,26 @@ struct RelayMarkEditorChecklistGlyphTests {
             #expect(CGImageDestinationFinalize(file))
         }
         for dark in [false, true] {
-            // A checklist beside a bullet and a numbered list of as many lines.
-            let words = ["Plain", "Ticked", "In progress", "", "Done", "Last"]
-            let checklist: [String: Any] = ["type": "taskList", "content": [Self.item("Plain"), Self.item("Ticked", checked: true),
-                Self.item("In progress", entity: Self.entity(2)), Self.empty, Self.item("Done", checked: true, entity: Self.entity(3)), Self.item("Last")]]
-            for size in [15, 30] as [CGFloat] {
-                let columns = try [checklist, Self.list("bulletList", words.map { $0.isEmpty ? "Line" : $0 }), Self.list("orderedList", words.map { $0.isEmpty ? "Line" : $0 })].map { list in
-                    let shown = try Shown([list], dark: dark) { id, _ in Int(id.suffix(12)).map { .init(Self.shapes[$0], tint: tints[$0]) } }
-                    defer { shown.close() }
-                    shown.setFont(size: size)
-                    return try #require(shown.picture(background: dark ? 0.11 : 1).image.cropping(to: CGRect(x: 0, y: 0, width: size * 18, height: size * 22)))
-                }
-                let context = try #require(CGContext(data: nil, width: columns[0].width * 3, height: columns[0].height, bitsPerComponent: 8, bytesPerRow: 0,
-                    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-                for (index, column) in columns.enumerated() {
-                    context.draw(column, in: CGRect(x: index * column.width, y: 0, width: column.width, height: column.height))
-                }
-                try save(#require(context.makeImage()), "\(platform)-\(dark ? "dark" : "light")-lists-\(Int(size)).png")
-            }
-            for before in [true, false] {
-                let shown = try Shown(Self.everyStatus, stock: before, dark: dark) { id, _ in
-                    Int(id.suffix(12)).map { .init(Self.shapes[$0], tint: tints[$0]) }
-                }
+            // One paper with every kind of list, at body, large and accessibility text sizes.
+            let blocks: [[String: Any]] = [["type": "taskList", "content": [Self.item("Open"), Self.item("Done", checked: true),
+                Self.item("Wrapped over a second line", entity: Self.entity(2))]], Self.list("bulletList", ["Bullet"]), Self.list("orderedList", ["Number"])]
+            let sizes: [CGFloat] = [15, 24, 30, 47]
+            let columns = try sizes.map { size in
+                let shown = try Shown(blocks, dark: dark) { id, _ in Int(id.suffix(12)).map { .init(Self.shapes[$0], tint: tints[$0]) } }
                 defer { shown.close() }
-                let image = try #require(shown.picture(background: dark ? 0.11 : 1).image.cropping(to: CGRect(x: 0, y: 0, width: 440, height: 400)))
-                try save(image, "\(platform)-\(dark ? "dark" : "light")-\(before ? "before" : "after").png")
+                shown.setFont(size: size)
+                return try shown.picture(background: dark ? 0.11 : 1).image
             }
+            let context = try #require(CGContext(data: nil, width: columns.map(\.width).reduce(0, +), height: columns[0].height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            for (index, column) in columns.enumerated() {
+                context.draw(column, in: CGRect(x: index * column.width, y: 0, width: column.width, height: column.height))
+            }
+            try save(#require(context.makeImage()), "\(platform)-\(dark ? "dark" : "light")-lists.png")
+            let shown = try Shown(Self.everyStatus, dark: dark) { id, _ in Int(id.suffix(12)).map { .init(Self.shapes[$0], tint: tints[$0]) } }
+            defer { shown.close() }
+            let image = try #require(shown.picture(background: dark ? 0.11 : 1).image.cropping(to: CGRect(x: 0, y: 0, width: 440, height: 400)))
+            try save(image, "\(platform)-\(dark ? "dark" : "light")-statuses.png")
         }
     }
 }

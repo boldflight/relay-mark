@@ -96,11 +96,10 @@ app hosts, RelayMark adapters, read-only projections and auxiliary editors.
   and collaboration history. This exception does not permit custom geometry.
 - List markers come from the system text engine, with one exception (December 27,
   2026): the checklist and task glyph. A TextKit layout fragment draws it in the
-  slot of the item's own marker, at the position TextKit reports, and the tap that
-  ticks the item is tested against that same marker rectangle. The stored text
-  keeps its ordinary list marker, the line keeps its height, and the system's
-  checkbox shows where the marker cannot be found. No other marker is drawn by
-  RelayMark.
+  indent TextKit gives the item, and the tap that ticks the item is tested against
+  that same rectangle. The item stays an ordinary list whose marker is a thin space,
+  so the line keeps its height and the title its column; text leaving the paper gets
+  the system's box and check markers. No other marker is drawn by RelayMark.
 - ZERO bespoke text geometry or layout algorithms: no guessed line heights,
   reconstructed glyph/character rectangles, nearest-character loops, manually
   positioned bullets/numbers/carets, click-offset corrections, parallel layout

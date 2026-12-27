@@ -273,6 +273,15 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
         return view
     }
 
+    /// Copy, drags and Services write checklist items with a box or check.
+    override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+        guard let visible = RelayListClipboard.leaving(readingStorage, selectedRanges.map(\.rangeValue)) else {
+            return super.writeSelection(to: pboard, types: types)
+        }
+        pboard.clearContents()
+        return pboard.writeObjects([visible])
+    }
+
     var readingStorage: NSTextStorage { textStorage ?? NSTextStorage() }
     var readingManager: NSTextLayoutManager? { textLayoutManager }
     var containerOrigin: CGPoint { textContainerOrigin }
@@ -446,7 +455,7 @@ extension RelayMarkReadingView: UIViewRepresentable {
 
 /// The reading view's text: UIKit's own read-only text view on TextKit 2.
 @MainActor
-final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, UITextViewDelegate, RelayMarkReadingTextSurface {
+final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, UITextViewDelegate, UITextDragDelegate, RelayMarkReadingTextSurface {
     let reading = RelayMarkReadingText()
     var place = RelayMarkReadingPlace()
     var readingLayout: RelayMarkEditorLayout = .viewport {
@@ -475,12 +484,27 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         storage.delegate = view
         manager.delegate = view
         view.delegate = view
+        view.textDragDelegate = view
         view.isEditable = false
         view.isSelectable = true
         view.alwaysBounceVertical = true
         view.register([.onScrollingOutOfViewport, .onEditingInlineParagraphs],
                       forTextAttachmentViewProviderType: RelayTableAttachmentViewProvider.self)
         return view
+    }
+
+    /// Copy and drags carry checklist items with a box or check.
+    override func copy(_ sender: Any?) {
+        guard let visible = RelayListClipboard.leaving(textStorage, [selectedRange]) else { return super.copy(sender) }
+        RelayListClipboard.write(visible, to: clipboard)
+    }
+    /// Where Copy writes; tests use a private pasteboard.
+    var clipboard: UIPasteboard = .general
+    func textDraggableView(_ textDraggableView: UIView & UITextDraggable, itemsForDrag dragRequest: UITextDragRequest) -> [UIDragItem] {
+        let range = NSRange(location: offset(from: beginningOfDocument, to: dragRequest.dragRange.start),
+                            length: offset(from: dragRequest.dragRange.start, to: dragRequest.dragRange.end))
+        guard let visible = RelayListClipboard.leaving(textStorage, [range]) else { return dragRequest.suggestedItems }
+        return [UIDragItem(itemProvider: NSItemProvider(object: visible))]
     }
 
     var readingStorage: NSTextStorage { textStorage }

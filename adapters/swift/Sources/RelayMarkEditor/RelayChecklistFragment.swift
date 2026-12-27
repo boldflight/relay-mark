@@ -6,13 +6,14 @@ import AppKit
 import UIKit
 #endif
 
-/// A checklist item's paragraph: TextKit's own layout and drawing, with the
-/// checklist and task glyph in place of the checkbox marker.
+/// A checklist item's paragraph: TextKit's own layout and drawing, and the
+/// checklist and task glyph beside the title.
 ///
-/// The text keeps its ordinary `NSTextList` marker, so offsets, selection, copying
-/// and layout are those of any list. Only the marker's own characters, where
-/// TextKit placed them, are left out of the drawing and the glyph drawn there
-/// instead. If a system ever lays the marker out another way, its checkbox shows.
+/// The item has an ordinary `NSTextList` whose marker is a thin space, so offsets, selection
+/// and layout are those of any list, and every title starts in the column of the other
+/// lists at any text size: checkbox characters have two widths and outgrow the indent of
+/// large text. The glyph stands in that indent, whatever marker TextKit lays out. Text
+/// that leaves the paper has a box or check: see `RelayListClipboard`.
 final class RelayChecklistFragment: NSTextLayoutFragment {
     /// Asked when drawing, so a Task's status can change without the text changing.
     private let glyph: @MainActor () -> RelayMarkTaskGlyph
@@ -26,29 +27,30 @@ final class RelayChecklistFragment: NSTextLayoutFragment {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    /// The least space between the glyph and the title.
-    private static let gap: CGFloat = 4
+    /// The space between the glyph and the title, for each point of the text's size.
+    private static let gapPerPoint: CGFloat = 0.25
 
-    /// The marker TextKit laid out, the square the glyph fills and where the title
-    /// starts. The glyph has the design's proportion to the text, within the line's
-    /// height. It is centred on the marker, or as near as leaves the title clear.
-    private var slot: (marker: CGRect, glyph: CGRect, title: CGFloat)? {
+    /// The square the glyph fills and where the title starts. The glyph has the design's
+    /// proportion to the text, within the line's height, and stops growing where it and the
+    /// gap fill the indent TextKit gives each level. It is centred in that indent, or as
+    /// near as leaves the gap.
+    private var slot: (glyph: CGRect, title: CGFloat)? {
         guard let element = textElement as? NSTextListElement, let line = textLineFragments.first else { return nil }
-        let shown = line.attributedString.string as NSString
+        let shown = line.attributedString
         // The element's contents leave out the line's end, and are nil without a title.
-        let start = shown.length - (element.contents?.length ?? 0) - (shown.hasSuffix("\n") ? 1 : 0)
-        let marker = shown.range(of: element.textList.marker(forItemNumber: 1), range: NSRange(location: 0, length: max(0, start)))
-        guard marker.length > 0, start < NSMaxRange(line.characterRange),
-              let font = line.attributedString.attribute(.font, at: marker.location, effectiveRange: nil) as? PlatformFont else { return nil }
+        let start = shown.length - (element.contents?.length ?? 0) - (shown.string.hasSuffix("\n") ? 1 : 0)
+        guard start >= 0, start < NSMaxRange(line.characterRange), shown.length > 0,
+              let font = shown.attribute(.font, at: max(0, start - 1), effectiveRange: nil) as? PlatformFont,
+              let style = shown.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle, !style.textLists.isEmpty else { return nil }
         let bounds = line.typographicBounds
-        func x(_ index: Int) -> CGFloat { bounds.minX + line.locationForCharacter(at: index).x }
-        let edges = [x(marker.location), x(NSMaxRange(marker))].sorted(), width = edges[1] - edges[0], title = x(start)
-        guard width > 0 else { return nil }
-        let diameter = min(font.pointSize * RelayMarkTaskGlyph.sizePerPoint, bounds.height)
-        let middle = (edges[0] + edges[1]) / 2, clear = diameter / 2 + Self.gap
-        let centre = title > middle ? min(middle, title - clear) : max(middle, title + clear)
-        return (CGRect(x: edges[0], y: bounds.minY, width: width, height: bounds.height),
-                CGRect(x: centre - diameter / 2, y: bounds.midY - diameter / 2, width: diameter, height: diameter), title)
+        let title = bounds.minX + line.locationForCharacter(at: start).x, before = bounds.minX + line.locationForCharacter(at: 0).x
+        let indent = style.headIndent / CGFloat(style.textLists.count)
+        guard indent > 0 else { return nil }
+        let size = min(font.pointSize, indent / (RelayMarkTaskGlyph.sizePerPoint + Self.gapPerPoint))
+        let diameter = min(size * RelayMarkTaskGlyph.sizePerPoint, bounds.height)
+        let away = max(indent / 2, size * Self.gapPerPoint + diameter / 2)
+        let centre = before > title ? title + away : title - away
+        return (CGRect(x: centre - diameter / 2, y: bounds.midY - diameter / 2, width: diameter, height: diameter), title)
     }
 
     /// Where a tap ticks the item, in container coordinates: a comfortable width
@@ -74,19 +76,15 @@ final class RelayChecklistFragment: NSTextLayoutFragment {
         let glyph = glyph, color = color
         // The text views draw on the main thread, in the appearance the colour is resolved for.
         let shown = MainActor.assumeIsolated { let glyph = glyph(); return (glyph: glyph, tint: color(glyph.tint).cgColor) }
-        context.saveGState()
-        context.addRect(renderingSurfaceBounds.offsetBy(dx: point.x, dy: point.y).insetBy(dx: -1, dy: -1))
-        context.addRect(slot.marker.offsetBy(dx: point.x, dy: point.y))
-        context.clip(using: .evenOdd)
         super.draw(at: point, in: context)
-        context.restoreGState()
         shown.glyph.draw(in: context, rect: slot.glyph.offsetBy(dx: point.x, dy: point.y), tint: shown.tint)
     }
 }
 
 extension NSTextList.MarkerFormat {
-    static let tickedItem = Self(rawValue: "☑")
-    static let untickedItem = Self(rawValue: "☐")
+    /// The two states of a checklist item, as spaces of one width.
+    static let tickedItem = Self(rawValue: "\u{202F}")
+    static let untickedItem = Self(rawValue: "\u{2009}")
 }
 
 extension NSTextListElement {

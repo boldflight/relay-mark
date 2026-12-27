@@ -1063,6 +1063,19 @@ extension RelayMarkEditorSession: RelayPaperTextEditing {
             try Task.checkCancellation()
             try validateStructuredPaste(edit)
         }
+        try insert(edit)
+    }
+
+    /// Pastes HTML that references no media, so there is nothing for the host to authorize.
+    package func pasteNatively(range: NSRange, html: String) -> Bool {
+        guard html.utf16.count <= 1_048_576, canInsertBlock else { return false }
+        setNativeSelection(range)
+        do { try insert(prepareStructuredClipboard(html: html, capture: captureStructuredPaste())) } catch { return false }
+        return true
+    }
+
+    private func insert(_ edit: StructuredPaste) throws {
+        try validateStructuredPaste(edit)
         // Clipboard material is fitted on a window of the paper; an authored
         // document import reads the whole paper.
         let revisionBefore = document.revision, textBefore = textRevision

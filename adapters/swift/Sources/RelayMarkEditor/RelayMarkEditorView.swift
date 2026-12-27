@@ -621,21 +621,27 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     override func deleteForward(_ sender: Any?) {
         if !deleteAtEdge(backward: false) { super.deleteForward(sender) }
     }
+    private var leavingSelection: NSAttributedString? {
+        RelayListClipboard.leaving(paperStorage, selectedRanges.map(\.rangeValue), tables: paper.tables)
+    }
     /// Copy, drags and Services write a selection holding tables with each
-    /// table as rows of tab-separated cells.
+    /// table as rows of tab-separated cells, and checklist items with a box or check.
     override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
-        guard let visible = paper.tables.readable(paperStorage, range: selectedRange()) else {
-            return super.writeSelection(to: pboard, types: types)
-        }
+        guard let visible = leavingSelection else { return super.writeSelection(to: pboard, types: types) }
         pboard.clearContents()
         return pboard.writeObjects([visible])
     }
     override func copy(_ sender: Any?) {
-        guard paper.tables.readable(paperStorage, range: selectedRange()) != nil else { return super.copy(sender) }
-        _ = writeSelection(to: copyPasteboard, types: writablePasteboardTypes)
+        guard leavingSelection != nil else { return super.copy(sender) }
+        _ = writeSelection(to: clipboard, types: writablePasteboardTypes)
     }
-    /// Where Copy writes; tests use a private pasteboard.
-    var copyPasteboard: NSPasteboard = .general
+    override func cut(_ sender: Any?) {
+        guard isEditable, leavingSelection != nil else { return super.cut(sender) }
+        copy(sender)
+        delete(sender)
+    }
+    /// Where Copy writes and Paste reads; tests use a private pasteboard.
+    var clipboard: NSPasteboard = .general
     override func insertBacktab(_ sender: Any?) {
         if !changeListDepth(backward: true) { super.insertBacktab(sender) }
     }
@@ -771,34 +777,33 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     override func paste(_ sender: Any?) {
         guard !retired, isEditable, !hasMarkedText(), compositionCompletion == nil else { return }
         guard NSMaxRange(selectedRange()) <= viewLength else { return }
-        if NSPasteboard.general.types?.contains(.html) == true {
+        if clipboard.types?.contains(.html) == true {
             // Snapshot ordered item handles before reserving or requesting bytes.
-            let items = NSPasteboard.general.pasteboardItems ?? []
+            let items = clipboard.pasteboardItems ?? []
             guard !items.isEmpty, items.allSatisfy({ $0.types.contains(.html) }) else {
                 onImageInputFailure?(String(localized: "Mixed clipboard representations cannot be inserted as a subset. No item was inserted.", bundle: .module, comment: "Shown when a paste mixes formatted and other items.")); return
             }
-            guard let intake = onBeginStructuredPaste?(selectedRange(), items.count, NSPasteboard.general.string(forType: .string)) else { return }
+            guard let intake = onBeginStructuredPaste?(selectedRange(), items.count, clipboard.string(forType: .string)) else { return }
             for (index, item) in items.enumerated() { intake.receive(item.data(forType: .html), at: index) }
             return
         }
-        if receiveImage(NSPasteboard.general, range: selectedRange()) { return }
+        if receiveImage(clipboard, range: selectedRange()) { return }
         if pastePlainText(richer: true) || pasteRichText() { return }
         NSSound.beep()
     }
     /// Formatted clipboard text becomes one windowed command with its marks.
     private func pasteRichText() -> Bool {
-        let pasteboard = NSPasteboard.general
-        guard let session = editingSession,
-              let rich = pasteboard.data(forType: .rtfd).flatMap({ NSAttributedString(rtfd: $0, documentAttributes: nil) })
+        let pasteboard = clipboard
+        guard let rich = pasteboard.data(forType: .rtfd).flatMap({ NSAttributedString(rtfd: $0, documentAttributes: nil) })
                 ?? pasteboard.data(forType: .rtf).flatMap({ NSAttributedString(rtf: $0, documentAttributes: nil) }),
-              session.pasteNatively(range: paperSelection, piece: NativeProseCodec.value(rich, inferFontChanges: true)) else { return false }
+              pasteNatively(rich) else { return false }
         onSessionEdit?()
         return true
     }
     /// Plain clipboard text becomes one windowed command; `richer` refuses
     /// when the clipboard also carries a formatted representation.
     private func pastePlainText(richer: Bool) -> Bool {
-        let pasteboard = NSPasteboard.general
+        let pasteboard = clipboard
         guard let session = editingSession, let value = pasteboard.string(forType: .string),
               !richer || !(pasteboard.types ?? []).contains(where: { [.rtf, .rtfd, .html].contains($0) }),
               session.pastePlainTextNatively(range: paperSelection, text: value) else { return false }
@@ -808,17 +813,17 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     override func pasteAsRichText(_ sender: Any?) {
         guard !retired, isEditable, !hasMarkedText(), compositionCompletion == nil else { return }
         guard NSMaxRange(selectedRange()) <= viewLength else { return }
-        if NSPasteboard.general.types?.contains(.html) == true {
+        if clipboard.types?.contains(.html) == true {
             // Snapshot ordered item handles before reserving or requesting bytes.
-            let items = NSPasteboard.general.pasteboardItems ?? []
+            let items = clipboard.pasteboardItems ?? []
             guard !items.isEmpty, items.allSatisfy({ $0.types.contains(.html) }) else {
                 onImageInputFailure?(String(localized: "Mixed clipboard representations cannot be inserted as a subset. No item was inserted.", bundle: .module, comment: "Shown when a paste mixes formatted and other items.")); return
             }
-            guard let intake = onBeginStructuredPaste?(selectedRange(), items.count, NSPasteboard.general.string(forType: .string)) else { return }
+            guard let intake = onBeginStructuredPaste?(selectedRange(), items.count, clipboard.string(forType: .string)) else { return }
             for (index, item) in items.enumerated() { intake.receive(item.data(forType: .html), at: index) }
             return
         }
-        if receiveImage(NSPasteboard.general, range: selectedRange()) { return }
+        if receiveImage(clipboard, range: selectedRange()) { return }
         if pasteRichText() || pastePlainText(richer: false) { return }
         NSSound.beep()
     }
@@ -1619,24 +1624,24 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
         session.setNativeSelection(paperSelection)
         return session.handleNativeListIndent(backward: backward)
     }
-    /// A drag holding tables carries each as rows of tab-separated cells.
+    /// A drag, Copy and Cut carry tables as rows of tab-separated cells, and checklist items with a box or check.
     func textDraggableView(_ textDraggableView: UIView & UITextDraggable, itemsForDrag dragRequest: UITextDragRequest) -> [UIDragItem] {
-        guard let visible = paper.tables.readable(textStorage, range: viewRange(dragRequest.dragRange)) else {
+        guard let visible = RelayListClipboard.leaving(textStorage, [viewRange(dragRequest.dragRange)], tables: paper.tables) else {
             return dragRequest.suggestedItems
         }
         return [UIDragItem(itemProvider: NSItemProvider(object: visible))]
     }
     override func copy(_ sender: Any?) {
-        guard let visible = paper.tables.readable(textStorage, range: selectedRange) else { return super.copy(sender) }
-        var item: [String: Any] = [UTType.utf8PlainText.identifier: visible.string]
-        if let rtf = try? visible.data(from: NSRange(location: 0, length: visible.length),
-                                       documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf]) {
-            item[UTType.rtf.identifier] = rtf
-        }
-        copyPasteboard.items = [item]
+        guard let visible = RelayListClipboard.leaving(textStorage, [selectedRange], tables: paper.tables) else { return super.copy(sender) }
+        RelayListClipboard.write(visible, to: clipboard)
     }
-    /// Where Copy writes; tests use a private pasteboard.
-    var copyPasteboard: UIPasteboard = .general
+    override func cut(_ sender: Any?) {
+        let visible = RelayListClipboard.leaving(textStorage, [selectedRange], tables: paper.tables)
+        super.cut(sender)
+        if let visible { RelayListClipboard.write(visible, to: clipboard) }
+    }
+    /// Where Copy writes and Paste reads; tests use a private pasteboard.
+    var clipboard: UIPasteboard = .general
     override func deleteBackward() {
         if !retired, isEditable, markedTextRange == nil, compositionCompletion == nil,
            selectedRange.length == 0, selectedRange.location == 0,
@@ -1818,7 +1823,7 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
         guard !retired, isEditable, markedTextRange == nil, compositionCompletion == nil else { return }
         guard NSMaxRange(selectedRange) <= viewLength else { return }
         // Plain clipboard text becomes one windowed command.
-        let pasteboard = UIPasteboard.general
+        let pasteboard = clipboard
         if let session = editingSession, let value = pasteboard.string,
            !pasteboard.contains(pasteboardTypes: [UTType.html.identifier, UTType.rtf.identifier, UTType.flatRTFD.identifier]),
            !pasteboard.hasImages, session.pastePlainTextNatively(range: paperSelection, text: value) {
@@ -1827,11 +1832,14 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
         }
         guard let baseline = paperValue() else { return }
         pasteCommand = RelayNativePasteCommand(baseline: baseline, range: paperSelection)
-        if UIPasteboard.general.contains(pasteboardTypes: [UTType.html.identifier]) {
-            receiveHTMLProviders(UIPasteboard.general.itemProviders, plainText: pasteboard.string)
+        if clipboard.contains(pasteboardTypes: [UTType.html.identifier]) {
+            receiveHTMLProviders(clipboard.itemProviders, plainText: pasteboard.string)
         } else {
             structuredPasteIntake = nil
-            if receiveImageProviders(UIPasteboard.general.itemProviders, range: selectedRange) { pasteCommand = nil; return }
+            if receiveImageProviders(clipboard.itemProviders, range: selectedRange) { pasteCommand = nil; return }
+            if let data = pasteboard.data(forPasteboardType: UTType.rtf.identifier), data.count <= 4_194_304,
+               let rich = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil),
+               pasteLists(rich) { pasteCommand = nil; onSessionEdit?(); return }
             super.paste(sender)
         }
     }
@@ -2100,6 +2108,17 @@ extension RelayPaperTextView {
         guard let start = element.elementRange?.location, let content = textLayoutManager?.textContentManager else { return nil }
         let offset = paper.tables.paper(content.offset(from: content.documentRange.location, to: start))
         return paper.taskItems.first { $0.firstParagraphRange.location == offset }
+    }
+
+    /// Pastes rich text that has lists as lists, as one command.
+    func pasteLists(_ rich: NSAttributedString) -> Bool {
+        guard let session = editingSession, let html = RelayListClipboard.html(rich) else { return false }
+        return session.pasteNatively(range: paperSelection, html: html)
+    }
+
+    /// Pastes rich text with its lists and marks, as one command.
+    func pasteNatively(_ rich: NSAttributedString) -> Bool {
+        pasteLists(rich) || editingSession?.pasteNatively(range: paperSelection, piece: NativeProseCodec.value(rich, inferFontChanges: true)) == true
     }
 
     /// The checklist item whose glyph is at `point`, as the view offset of its first
