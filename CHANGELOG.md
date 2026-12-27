@@ -4,6 +4,7 @@
 
 - Swift: every checklist item in the editor and the reading view draws the glyph the web draws, in place of the system's checkbox: a ring, green with a check once ticked. In the editor an item linked to a Task shows the status from `RelayMarkEditorSession.linkedTaskStatus`. All have one size beside the same text, and a checklist line is as tall as a bullet's.
 - Swift: a tap or click on the glyph ticks the item again, and Undo takes it back. A linked item goes to `onLinkedTaskItem`, as before.
+- Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
 
 ## Unreleased: marks around inline code
 

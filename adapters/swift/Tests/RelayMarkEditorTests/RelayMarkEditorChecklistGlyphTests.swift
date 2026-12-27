@@ -101,13 +101,21 @@ struct RelayMarkEditorChecklistGlyphTests {
 
     #if os(macOS)
     final class Page: NSView { override var isFlipped: Bool { true } }
+    /// Hands out a test's own events: reading the app's queue would stop the test process's run loop.
+    final class Window: NSWindow {
+        var later: [NSEvent] = []
+        override func nextEvent(matching mask: NSEvent.EventTypeMask, until expiration: Date?, inMode mode: RunLoop.Mode, dequeue: Bool) -> NSEvent? {
+            guard let next = later.firstIndex(where: { mask.contains(NSEvent.EventTypeMask(rawValue: 1 << $0.type.rawValue)) }) else { return nil }
+            return dequeue ? later.remove(at: next) : later[next]
+        }
+    }
     #endif
 
     /// A paper in a window of its own.
     @MainActor final class Shown {
         let paper: Paper
         #if os(macOS)
-        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 390, height: 420), styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = Window(contentRect: CGRect(x: 0, y: 0, width: 390, height: 420), styleMask: [.borderless], backing: .buffered, defer: false)
         #else
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 420))
         #endif
@@ -424,6 +432,80 @@ struct RelayMarkEditorChecklistGlyphTests {
         #expect(!tap.toggle(at: CGPoint(x: 17, y: bullet.midY)))
     }
 
+    // Bug caught: Undo unticking the item in the document while the paper goes on showing it ticked.
+    @Test("Undo and Redo of a tick show in the paper", arguments: [false, true], [false, true])
+    func undoIsShown(stock: Bool, host: Bool) throws {
+        let blocks = [["type": "taskList", "content": [Self.item("First"), Self.item("Second")] + (0..<38).map { Self.item("Item \($0)") }]] as [[String: Any]]
+        let shown = try Shown(blocks, stock: stock); defer { shown.close() }
+        let paper = shown.paper, offset = paper.editor.nativeTaskItems[1].firstParagraphRange.location
+        func step(_ change: () -> Void) throws -> Picture {
+            change()
+            // A host's own button changes the session; SwiftUI then updates the view.
+            if host { paper.coordinator.update(paper.view) }
+            return try shown.picture()
+        }
+        let open = try shown.picture()
+        #expect(paper.view.onTaskCheckbox?(offset) == true)
+        let ticked = try shown.picture()
+        try #require(open != ticked)
+        #expect(try step { host ? paper.editor.undo() : paper.view.undoManager?.undo() } == open)
+        #expect(try step { host ? paper.editor.redo() : paper.view.undoManager?.redo() } == ticked)
+    }
+
+    // Bug caught: a host's Undo button changing the document while the paper keeps what the
+    // person last did in it, because SwiftUI had stopped watching the text.
+    @Test("A host's Undo shows after a tick or typing in the paper", arguments: [false, true])
+    func hostUndoIsShown(typing: Bool) throws {
+        let paper = try Paper([["type": "taskList", "content": [Self.item("First"), Self.item("Second")]]]), editor = paper.editor
+        let root = RelayMarkEditorView(session: editor, accessibilityLabel: "Paper").frame(width: 390, height: 400)
+        let frame = CGRect(x: 0, y: 0, width: 390, height: 420)
+        #if os(macOS)
+        let host = NSHostingView(rootView: root)
+        let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFront(nil)
+        defer { window.close() }
+        func find(_ view: NSView) -> CollaborationTextView? { view as? CollaborationTextView ?? view.subviews.lazy.compactMap(find).first }
+        #else
+        let controller = UIHostingController(rootView: root), window = UIWindow(frame: frame)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let host: UIView = controller.view
+        func find(_ view: UIView) -> CollaborationTextView? { view as? CollaborationTextView ?? view.subviews.lazy.compactMap(find).first }
+        #endif
+        func settle() {
+            for _ in 0..<5 {
+                #if os(macOS)
+                host.layoutSubtreeIfNeeded()
+                #else
+                window.layoutIfNeeded()
+                #endif
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+            }
+        }
+        settle()
+        let view = try #require(find(host)), before = NSAttributedString(attributedString: view.paperStorage)
+        let offset = editor.nativeTaskItems[1].firstParagraphRange.location
+        if typing {
+            #if os(macOS)
+            view.setSelectedRange(NSRange(location: offset, length: 0))
+            view.insertText("x", replacementRange: NSRange(location: NSNotFound, length: 0))
+            #else
+            view.selectedRange = NSRange(location: offset, length: 0)
+            view.insertText("x")
+            #endif
+        } else { #expect(view.onTaskCheckbox?(offset) == true) }
+        settle()
+        try #require(view.paperStorage != before)
+        editor.undo()
+        settle()
+        #expect(view.paperStorage.string == before.string)
+        let marker = (view.paperStorage.attribute(.paragraphStyle, at: offset, effectiveRange: nil) as? NSParagraphStyle)?.textLists.last?.markerFormat
+        #expect(marker == .untickedItem)
+    }
+
     // Bug caught: ticking a linked item in the document behind its Task's back.
     @Test("A tap on a linked item's glyph asks the host")
     func tapOnLinkedItem() throws {
@@ -450,22 +532,11 @@ struct RelayMarkEditorChecklistGlyphTests {
             try #require(NSEvent.mouseEvent(with: type, location: shown.paper.view.convert(point, to: nil), modifierFlags: modifiers,
                 timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: shown.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
         }
-        // The text view follows a drag in a loop of its own, reading what is queued.
-        nonisolated(unsafe) var later = [try event(.leftMouseUp, end ?? start)]
-        if let end { later.insert(try event(.leftMouseDragged, end), at: 0) }
-        nonisolated(unsafe) let down = try event(.leftMouseDown, start)
-        // Reading the queue stops the run loop it happens in, so it gets one of its own.
-        var delivered = false
-        RunLoop.main.perform { MainActor.assumeIsolated {
-            for event in later { NSApp.postEvent(event, atStart: false) }
-            shown.window.sendEvent(down)
-            while let next = NSApp.nextEvent(matching: [.leftMouseUp, .leftMouseDragged], until: Date(timeIntervalSinceNow: 0.05), inMode: .default, dequeue: true) {
-                shown.window.sendEvent(next)
-            }
-            delivered = true
-        } }
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-        try #require(delivered)
+        // The text view follows a drag in a loop of its own, asking its window for the events.
+        shown.window.later = try end.map { [try event(.leftMouseDragged, $0)] } ?? []
+        shown.window.later.append(try event(.leftMouseUp, end ?? start))
+        shown.window.sendEvent(try event(.leftMouseDown, start))
+        while !shown.window.later.isEmpty { shown.window.sendEvent(shown.window.later.removeFirst()) }
         shown.settle()
     }
 
@@ -473,7 +544,6 @@ struct RelayMarkEditorChecklistGlyphTests {
     // dragged from the margin ticking the item it started beside.
     @Test("A click ticks; a drag, a Shift-click and a click on the title select")
     func clicks() throws {
-        _ = NSApplication.shared
         let shown = try Shown([["type": "taskList", "content": [Self.item("First item"), Self.item("Second item")]]]); defer { shown.close() }
         let view = shown.paper.view, places = try places(shown, 0)
         func checked() -> Bool { shown.paper.editor.nativeTaskItems[0].checked }
