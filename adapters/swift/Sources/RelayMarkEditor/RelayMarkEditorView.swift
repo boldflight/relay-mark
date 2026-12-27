@@ -439,7 +439,7 @@ public struct RelayMarkEditorView: NSViewRepresentable {
 }
 
 @MainActor
-final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContentStorageDelegate, AXCustomContentProvider {
+final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, AXCustomContentProvider {
     var editorLayout: RelayMarkEditorLayout = .viewport
     var onContentLayoutChange: (() -> Void)?
     override func scrollRangeToVisible(_ range: NSRange) {
@@ -478,6 +478,8 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
         view.contentStorage = storage
         // Folded sections' paragraphs are skipped from layout, never removed from the text.
         storage.delegate = view
+        // A linked checklist item shows its Task's status in its marker's place.
+        manager.delegate = view
         // A table's grid stays with its attachment, wherever its paragraph is laid out.
         view.register([.onScrollingOutOfViewport, .onEditingInlineParagraphs],
                       forTextAttachmentViewProviderType: RelayTableAttachmentViewProvider.self)
@@ -518,6 +520,18 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     }
     func unmarkPaperText() { unmarkText() }
     func paperNeedsDisplay() { needsDisplay = true }
+    /// AppKit draws each paragraph in a view of its own inside this one and keeps the
+    /// result; displaying this view, or invalidating TextKit's rendering, leaves it as it was.
+    func redrawLinkedTasks() {
+        func display(_ rect: CGRect, in view: NSView) {
+            view.setNeedsDisplay(view.convert(rect, from: self))
+            for child in view.subviews { display(rect, in: child) }
+        }
+        let drawn = paper.linkedTasks.frames.reduce(CGRect.null) { $0.union($1) }
+        guard !drawn.isNull else { return }
+        // Paragraphs just outside the visible part are drawn already, so they count too.
+        display(drawn.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y), in: self)
+    }
     func replaceAllText(_ text: NSAttributedString) {
         performPaperEdit { textStorage?.setAttributedString(text) }
     }
@@ -922,6 +936,14 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
         super.textViewportLayoutControllerDidLayout(controller)
         viewportDidLayout(controller)
         onContentLayoutChange?()
+    }
+
+    nonisolated func textLayoutManager(_ textLayoutManager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
+                                       in textElement: NSTextElement) -> NSTextLayoutFragment {
+        nonisolated(unsafe) let element = textElement
+        nonisolated(unsafe) var fragment: NSTextLayoutFragment?
+        MainActor.assumeIsolated { fragment = paperFragment(for: element) }
+        return fragment!
     }
 
     nonisolated func textContentManager(_ textContentManager: NSTextContentManager, shouldEnumerate textElement: NSTextElement,
@@ -1461,7 +1483,7 @@ public final class CollaborationTextContainer: UIView {
     }
 }
 @MainActor
-final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDelegate, RelayPaperTextView, NSTextContentStorageDelegate, AXCustomContentProvider {
+final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDelegate, RelayPaperTextView, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, AXCustomContentProvider {
     var editorLayout: RelayMarkEditorLayout = .viewport
     var onContentLayoutChange: (() -> Void)?
     func contentHeight(at width: CGFloat) -> CGFloat {
@@ -1504,6 +1526,8 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
         view.contentStorage = storage
         // Folded sections' paragraphs are skipped from layout, never removed from the text.
         storage.delegate = view
+        // A linked checklist item shows its Task's status in its marker's place.
+        manager.delegate = view
         // A table's grid stays with its attachment, wherever its paragraph is laid out.
         view.register([.onScrollingOutOfViewport, .onEditingInlineParagraphs],
                       forTextAttachmentViewProviderType: RelayTableAttachmentViewProvider.self)
@@ -1571,6 +1595,7 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
     }
     func unmarkPaperText() { unmarkText() }
     func paperNeedsDisplay() { setNeedsDisplay() }
+    func redrawLinkedTasks() { setNeedsDisplay() }
     func replaceAllText(_ text: NSAttributedString) {
         pasteCommand = nil
         attributedText = text
@@ -1935,6 +1960,14 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
         onContentLayoutChange?()
     }
 
+    nonisolated func textLayoutManager(_ textLayoutManager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
+                                       in textElement: NSTextElement) -> NSTextLayoutFragment {
+        nonisolated(unsafe) let element = textElement
+        nonisolated(unsafe) var fragment: NSTextLayoutFragment?
+        MainActor.assumeIsolated { fragment = paperFragment(for: element) }
+        return fragment!
+    }
+
     nonisolated func textContentManager(_ textContentManager: NSTextContentManager, shouldEnumerate textElement: NSTextElement,
                                         options: NSTextContentManager.EnumerationOptions) -> Bool {
         nonisolated(unsafe) let element = textElement
@@ -2039,6 +2072,11 @@ extension RelayPaperTextView {
     func paperShows(_ element: NSTextElement) -> Bool {
         guard !paper.hidden.isEmpty, let range = element.elementRange, let content = textLayoutManager?.textContentManager else { return true }
         return !paper.isHidden(content.offset(from: content.documentRange.location, to: range.location))
+    }
+
+    /// How TextKit lays out and draws a paragraph.
+    func paperFragment(for element: NSTextElement) -> NSTextLayoutFragment {
+        paper.linkedTasks.fragment(for: element) { [weak self] in self?.editingSession?.linkedTaskStatus(entityID: $0, checked: $1) }
     }
 
     /// The heading paragraph holding a view offset, as the view range of its text.

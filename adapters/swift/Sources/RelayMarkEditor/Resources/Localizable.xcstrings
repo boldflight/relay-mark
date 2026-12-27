@@ -353,6 +353,61 @@
           }
         }
       }
+    },
+    "Task, to do" : {
+      "comment" : "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タスク、未着手"
+          }
+        }
+      }
+    },
+    "Task, backlog" : {
+      "comment" : "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タスク、バックログ"
+          }
+        }
+      }
+    },
+    "Task, in progress" : {
+      "comment" : "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タスク、進行中"
+          }
+        }
+      }
+    },
+    "Task, done" : {
+      "comment" : "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タスク、完了"
+          }
+        }
+      }
+    },
+    "Task, cancelled" : {
+      "comment" : "VoiceOver value of a checklist item linked to a Relay Task, with the Task's status.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タスク、キャンセル"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

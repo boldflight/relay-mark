@@ -58,9 +58,9 @@ package protocol RelayPaperTextEditing: AnyObject {
     var nativeTaskItems: [RelayMarkCollaborativeProse.TaskItem] { get }
     /// Advances when task checkboxes change without the text changing.
     var taskStateRevision: Int { get }
-    /// Advances when linked Tasks' statuses may have changed; chips redraw.
+    /// Advances when linked Tasks' statuses may have changed; linked items redraw.
     var linkedTaskRevision: Int { get }
-    /// The status a linked item's Task chip shows, when the host has one.
+    /// The status a linked item shows, when the host has one.
     func linkedTaskStatus(entityID: String, checked: Bool) -> RelayMarkTaskGlyph?
     /// The unlinked task items a person started as draft Tasks (M10).
     var armedTaskDrafts: [String] { get }

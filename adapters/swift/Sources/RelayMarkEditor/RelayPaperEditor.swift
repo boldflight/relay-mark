@@ -16,8 +16,9 @@ final class RelayPaperViewState {
     var renderedUnavailableEntityReferences: Set<String> = []
     /// The session task-state revision whose checkbox markers are drawn.
     var renderedTaskStateRevision = 0
-    /// The session linked-task revision whose chips are drawn.
+    /// The session linked-task revision whose statuses are drawn.
     var renderedLinkedTaskRevision = 0
+    let linkedTasks = RelayLinkedTaskFragments()
     let nativeLists = NativeProseCodec.ListContext()
     var tables = RelayTableSpans()
     var tableAttachments: [Int: RelayTableAttachment] = [:]
@@ -91,6 +92,8 @@ protocol RelayPaperTextView: AnyObject {
     func unmarkPaperText()
     func applyEmptyTypingStyle()
     func paperNeedsDisplay()
+    /// Draws linked items' statuses again. Neither the text nor its layout changes.
+    func redrawLinkedTasks()
     /// The whole text is about to be replaced: pending paste state no longer applies.
     func replaceAllText(_ text: NSAttributedString)
 }
@@ -184,7 +187,8 @@ extension RelayPaperTextView {
         guard !retired, let session = editingSession, let item = paper.viewTaskItems.first(where: {
             NSLocationInRange(viewSelection.location, $0.firstParagraphRange) || NSMaxRange($0.firstParagraphRange) == viewSelection.location }) else { return [] }
         // A plain checklist item says nothing extra; only the two states that matter are heard.
-        let value = item.entityID != nil ? String(localized: "Task", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task.")
+        let value = item.entityID != nil ? session.linkedTaskStatus(entityID: item.entityID ?? "", checked: item.checked)?.spokenTask
+            ?? String(localized: "Task", bundle: .module, comment: "VoiceOver value of a checklist item linked to a Relay Task.")
             : session.armedTaskDrafts.contains(item.id) ? String(localized: "Draft task", bundle: .module, comment: "VoiceOver value of a checklist item that becomes a Task when finished.")
             : nil
         return value.map { [(String(localized: "Checklist item", bundle: .module, comment: "VoiceOver label for the checklist item at the caret."), $0)] } ?? []
@@ -501,10 +505,10 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
         // Observed, so a host tick (which changes a task's state, not the paper's text) re-renders;
         // compared as one number, never by reading every task item per update.
         let taskState = session.taskStateRevision
-        // A Task's status draws in its chip only: a redraw, never a re-render of the text.
+        // A Task's status draws in its item's marker only: a redraw, never a re-render of the text.
         if view.paper.renderedLinkedTaskRevision != session.linkedTaskRevision {
             view.paper.renderedLinkedTaskRevision = session.linkedTaskRevision
-            view.paperNeedsDisplay()
+            view.redrawLinkedTasks()
         }
         if view.paper.renderedUnavailableEntityReferences != unavailableEntityReferences {
             view.paper.renderedUnavailableEntityReferences = unavailableEntityReferences

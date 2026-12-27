@@ -14,7 +14,7 @@ import UIKit
 /// relaymark-core's task_draft jobs and typed through the platform's text view.
 @MainActor @Suite(.serialized)
 struct RelayMarkEditorTaskDraftTests {
-    @MainActor private final class Paper {
+    @MainActor final class Paper {
         let editor: RelayMarkEditorSession
         let coordinator: RelayMarkEditorView.TextCoordinator
         let view: CollaborationTextView
