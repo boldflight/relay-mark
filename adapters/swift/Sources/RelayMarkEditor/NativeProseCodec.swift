@@ -72,7 +72,7 @@ enum NativeProseCodec {
             func native(checked state: Bool?) -> NSTextList {
                 let existing = state.map { $0 ? checked : unchecked } ?? ordinary
                 if let existing { return existing }
-                let marker = state.map { NSTextList.MarkerFormat(rawValue: $0 ? "☑" : "☐") } ?? descriptor.format
+                let marker = state.map { $0 ? .tickedItem : .untickedItem } ?? descriptor.format
                 let list = NSTextList(markerFormat: marker, options: 0)
                 list.startingItemNumber = descriptor.start
                 if let state {

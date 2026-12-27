@@ -1,5 +1,10 @@
 # RelayMark Git and Swift release notes
 
+## Unreleased: the checklist glyph on Apple
+
+- Swift: every checklist item in the editor draws the glyph the web draws, in place of the system's checkbox: a ring, green with a check once ticked. An item linked to a Task shows the status from `RelayMarkEditorSession.linkedTaskStatus`. All have one size beside the same text, and a checklist line is as tall as a bullet's.
+- Swift: a tap or click on the glyph ticks the item again, and Undo takes it back. A linked item goes to `onLinkedTaskItem`, as before.
+
 ## Elixir adapter 0.7.14
 
 - `code` combines with every other mark: bold, italic, struck, linked and agent-written text can hold inline code. Before, importing Markdown dropped the marks around a code span. The editor schema hash changes, so every client updates together, the engine artifact is rebuilt, and hosts restamp stored documents. A TipTap host sets `excludes: 'code'` on its Code mark.

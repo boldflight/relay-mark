@@ -219,6 +219,7 @@ public struct RelayMarkEditorView: NSViewRepresentable {
                 self.update(view)
                 return true
             }
+            view.checklistTap = RelayChecklistTap(view)
             view.collaborationUndo.undoAction = { [weak self, weak view] in
                 guard let self, let view, view.editingSession === session else { return }
                 session.undo(); self.update(view)
@@ -520,6 +521,7 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     }
     func unmarkPaperText() { unmarkText() }
     func paperNeedsDisplay() { needsDisplay = true }
+    var paperOrigin: CGPoint { textContainerOrigin }
     /// AppKit draws each paragraph in a view of its own inside this one and keeps the
     /// result; displaying this view, or invalidating TextKit's rendering, leaves it as it was.
     func redrawLinkedTasks() {
@@ -639,6 +641,7 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     }
     var onPaperButton: ((Int) -> Bool)?
     var onTaskCheckbox: ((Int) -> Bool)?
+    var checklistTap: RelayChecklistTap?
     /// The session changed outside TextKit's own editing; the coordinator shows it.
     var onSessionEdit: (() -> Void)?
     /// The view entered a window, where it can take keyboard focus.
@@ -665,7 +668,7 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     }
     override func mouseDown(with event: NSEvent) {
         // Semantic attachment activation uses AppKit hit testing. Text selection
-        // is entirely NSTextView's; there is no gutter hit-testing layer.
+        // is entirely NSTextView's; a checklist glyph has a click recognizer of its own.
         if activatePaperButton(at: convert(event.locationInWindow, from: nil)) { return }
         super.mouseDown(with: event)
     }
@@ -1132,6 +1135,7 @@ public struct RelayMarkEditorView: UIViewRepresentable {
             // Recognized alongside UITextView's own taps, which place the caret.
             tap.delegate = view.taskTapDelegate
             view.addGestureRecognizer(tap)
+            view.checklistTap = RelayChecklistTap(view)
             view.collaborationUndo.undoAction = { [weak self, weak view] in
                 guard let self, let view, view.editingSession === session else { return }
                 session.undo(); self.update(view)
@@ -1596,6 +1600,7 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
     func unmarkPaperText() { unmarkText() }
     func paperNeedsDisplay() { setNeedsDisplay() }
     func redrawLinkedTasks() { setNeedsDisplay() }
+    var paperOrigin: CGPoint { CGPoint(x: textContainerInset.left, y: textContainerInset.top) }
     func replaceAllText(_ text: NSAttributedString) {
         pasteCommand = nil
         attributedText = text
@@ -1657,6 +1662,7 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
     var onBeginStructuredPaste: ((NSRange, Int, String?) -> RelayMarkPasteIntake?)?
     var onPaperButton: ((Int) -> Bool)?
     var onTaskCheckbox: ((Int) -> Bool)?
+    var checklistTap: RelayChecklistTap?
     /// The session changed outside TextKit's own editing; the coordinator shows it.
     var onSessionEdit: (() -> Void)?
     /// The view entered a window, where it can take keyboard focus.
@@ -2074,9 +2080,36 @@ extension RelayPaperTextView {
         return !paper.isHidden(content.offset(from: content.documentRange.location, to: range.location))
     }
 
-    /// How TextKit lays out and draws a paragraph.
+    /// How TextKit lays out and draws a paragraph: its own way, with a glyph for a checklist item's marker.
     func paperFragment(for element: NSTextElement) -> NSTextLayoutFragment {
-        paper.linkedTasks.fragment(for: element) { [weak self] in self?.editingSession?.linkedTaskStatus(entityID: $0, checked: $1) }
+        guard let item = element as? NSTextListElement, let checked = item.checklistState else {
+            return NSTextLayoutFragment(textElement: element, range: element.elementRange)
+        }
+        let contents = item.contents, title = (contents?.string as NSString?)?.trimmingCharacters(in: .newlines) ?? ""
+        let linked = title.isEmpty ? nil : contents?.attribute(.relayTaskItem, at: 0, effectiveRange: nil) as? RelayTaskItemRun
+        let fragment = RelayChecklistFragment(element: item, color: { PlatformColor($0.color) }) { [weak self, weak item] in
+            // An item without a title has no text to carry its Task.
+            let entity = title.isEmpty ? item.flatMap { self?.emptyTaskItem($0)?.entityID } : linked?.entityID
+            return entity.flatMap { self?.editingSession?.linkedTaskStatus(entityID: $0, checked: checked) } ?? .checklist(checked: checked)
+        }
+        if title.isEmpty || linked?.entityID != nil { paper.linkedTasks.add(fragment) }
+        return fragment
+    }
+
+    private func emptyTaskItem(_ element: NSTextElement) -> RelayMarkCollaborativeProse.TaskItem? {
+        guard let start = element.elementRange?.location, let content = textLayoutManager?.textContentManager else { return nil }
+        let offset = paper.tables.paper(content.offset(from: content.documentRange.location, to: start))
+        return paper.taskItems.first { $0.firstParagraphRange.location == offset }
+    }
+
+    /// The checklist item whose glyph is at `point`, as the view offset of its first
+    /// paragraph; nil on the text, and where the paper cannot be edited.
+    func checklistItem(at point: CGPoint) -> Int? {
+        guard !retired, isPaperEditable, let manager = textLayoutManager, let content = manager.textContentManager else { return nil }
+        let place = CGPoint(x: point.x - paperOrigin.x, y: point.y - paperOrigin.y)
+        guard let fragment = manager.textLayoutFragment(for: CGPoint(x: max(0, place.x), y: place.y)) as? RelayChecklistFragment,
+              fragment.checkbox?.contains(place) == true else { return nil }
+        return content.offset(from: content.documentRange.location, to: fragment.rangeInElement.location)
     }
 
     /// The heading paragraph holding a view offset, as the view range of its text.
