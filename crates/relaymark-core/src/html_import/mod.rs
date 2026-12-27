@@ -229,6 +229,35 @@ fn import_foreign_clipboard(mut dom: Dom, body: Id) -> Result<Value> {
     ]))
 }
 
+/// An editor's copied checklist item draws its checkbox beside the body, and marks
+/// an item that shows a chip. Neither is content: `data-checked` is the item's state.
+fn remove_task_controls(dom: &mut Dom, root: Id) {
+    for item in dom.descendants(root) {
+        if dom.name(item) != "li" || dom.attr(item, "data-type") != Some("taskItem") {
+            continue;
+        }
+        dom.remove_attr(item, "data-has-chip");
+        let &[label, body] = dom.children(item) else { continue };
+        if dom.name(label) != "label" || dom.name(body) != "div" || !dom.attrs(label).is_empty() || !dom.attrs(body).is_empty() {
+            continue;
+        }
+        let checkbox = |id: Id| dom.name(id) == "input" && dom.attr(id, "type") == Some("checkbox");
+        let control = match *dom.children(label) {
+            [input] => checkbox(input),
+            [input, face] => checkbox(input) && dom.name(face) == "span" && dom.children(face).is_empty(),
+            _ => false,
+        };
+        if !control {
+            continue;
+        }
+        for child in dom.children(body).to_vec() {
+            dom.append_child(item, child);
+        }
+        dom.detach(label);
+        dom.detach(body);
+    }
+}
+
 fn import_canonical_clipboard(html: &str, namespace: &str) -> Result<Value> {
     let schema = schema();
     let (mut dom, body) = read_html(html, namespace)?;
@@ -254,6 +283,7 @@ fn import_canonical_clipboard(html: &str, namespace: &str) -> Result<Value> {
             _ => bail!("Invalid clipboard context"),
         }
         dom.remove_attr(marker, "data-pm-slice");
+        remove_task_controls(&mut dom, body);
         for _ in 0..wrappers {
             let children = dom.children(root);
             let wrapper =

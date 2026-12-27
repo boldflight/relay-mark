@@ -155,7 +155,8 @@ impl Dom {
         self.nodes[parent].children.push(child);
     }
 
-    fn detach(&mut self, id: Id) {
+    /// Takes `id`, with all it holds, out of the tree.
+    pub fn detach(&mut self, id: Id) {
         if let Some(parent) = self.nodes[id].parent.take() {
             self.nodes[parent].children.retain(|&child| child != id);
         }
