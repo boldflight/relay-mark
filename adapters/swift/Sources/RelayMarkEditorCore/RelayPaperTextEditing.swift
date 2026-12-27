@@ -92,6 +92,8 @@ package protocol RelayPaperTextEditing: AnyObject {
     func pastePlainTextNatively(range: NSRange, text: String) -> Bool
     /// Rich text pasted over a selection, with its marks, at the cost of the blocks it touches.
     func pasteNatively(range: NSRange, piece: AttributedString) -> Bool
+    /// Pastes HTML that holds only text, marks, links and lists, with its structure, the same way.
+    func pasteNatively(range: NSRange, html: String) -> Bool
     /// Adds or removes one inline mark over a selection at the cost of the blocks it touches.
     func formatNatively(range: NSRange, mark: RelayMarkFormattingMark, enabled: Bool) -> Bool
     /// Toggles one inline mark over a selection the same way.
@@ -149,6 +151,7 @@ extension RelayPaperTextEditing {
     package func applyInputRuleNatively(range: NSRange, replacement: String) -> Bool { false }
     package func pastePlainTextNatively(range: NSRange, text: String) -> Bool { false }
     package func pasteNatively(range: NSRange, piece: AttributedString) -> Bool { false }
+    package func pasteNatively(range: NSRange, html: String) -> Bool { false }
     package func formatNatively(range: NSRange, mark: RelayMarkFormattingMark, enabled: Bool) -> Bool { false }
     package func toggleMarkNatively(_ mark: RelayMarkFormattingMark, range: NSRange) -> Bool { false }
     package func commitCompositionNatively(from composition: Composition, renderedLength: Int,

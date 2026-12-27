@@ -123,18 +123,25 @@ painting remains.
 List markers are the system's, with one exception: the checklist and task glyph,
 the same one the web draws. A checklist item's paragraph uses
 `RelayChecklistFragment`, supplied through the documented
-`NSTextLayoutManagerDelegate` hook. It keeps TextKit's layout and drawing, leaves
-out the marker's own characters and draws the glyph in their slot, at the
-position the system's line fragment reports. A plain item has two states; an item
-linked to a Task shows the status the host supplies, and a status change is a
-redraw. The glyph has one proportion to the text, within the line's height, so a
-checklist line is as tall as a bullet's. The stored text keeps its ordinary
-marker, so offsets, selection and copying are those of any list. If a system lays
-the marker out differently, its own checkbox shows. No other marker is drawn by
-RelayMark.
+`NSTextLayoutManagerDelegate` hook. It keeps TextKit's layout and drawing and draws
+the glyph in the indent TextKit gives the item's level. A plain item has two states;
+an item linked to a Task shows the status the host supplies, and a status change is a
+redraw. The glyph has one proportion to the text, within the line's height, and stops
+growing where it and its gap fill the indent. No other marker is drawn by RelayMark.
+
+The item is an ordinary `NSTextList` whose marker is a thin space, one of two that
+stand for ticked and unticked. The checkbox characters cannot be used: TextKit's
+indent is fixed at 36 points, they outgrow it at about 28 points of text, and they
+have two widths, so titles left the column of the other lists and each other. A thin
+space is narrow in every system typeface, comes from the text's own font so the line
+keeps its height, and leaves nothing under the glyph. A bullet would fit too, but
+would read as an ordinary list wherever the glyph is missing. Because a space says
+nothing outside the paper, `RelayListClipboard` writes copied, cut and dragged items
+with the system's box and check markers, and turns pasted rich text lists back into
+lists. Plain text carries no list markers of any kind.
 
 A tap or click on the glyph toggles the item, as the VoiceOver action does: the
-hit test is the marker rectangle TextKit reports, widened to a comfortable target
+hit test is the glyph's rectangle, widened to a comfortable target
 that stops halfway to the title. It is a system tap or click recognizer, so a
 drag, a scroll and every tap on the text stay with the text view.
 

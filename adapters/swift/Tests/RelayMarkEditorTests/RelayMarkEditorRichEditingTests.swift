@@ -1191,10 +1191,10 @@ struct RelayMarkEditorRichSessionTests {
                 let display = NativeProseCodec.attributed(editor.text,
                     emptyBlocks: editor.nativeEmptyBlocks, taskItems: items)
                 #expect(NativeProseCodec.value(display) == editor.text)
-                for (item, marker) in zip(items, ["☑", "☐", "☐"]) {
+                for (item, marker) in zip(items, [NSTextList.MarkerFormat.tickedItem, .untickedItem, .untickedItem]) {
                     let style = display.attribute(.paragraphStyle,
                         at: item.firstParagraphRange.location, effectiveRange: nil) as? NSParagraphStyle
-                    let rendered = style?.textLists.last?.markerFormat.rawValue
+                    let rendered = style?.textLists.last?.markerFormat
                     #expect(rendered == marker)
                 }
             } else {
