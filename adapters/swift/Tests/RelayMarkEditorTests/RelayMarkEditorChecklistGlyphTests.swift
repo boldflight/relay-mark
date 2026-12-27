@@ -79,6 +79,7 @@ struct RelayMarkEditorChecklistGlyphTests {
         var ink: CGRect { bounds(Self.isInk) }
         /// The same measures inside a part.
         func within(_ rect: CGRect, _ measure: (Self) -> CGRect) -> CGRect {
+            guard !rect.isNull else { return rect }
             let box = CGRect(x: rect.minX * 2, y: rect.minY * 2, width: rect.width * 2, height: rect.height * 2).integral
                 .intersection(CGRect(x: 0, y: 0, width: width, height: height))
             return measure(Picture(width: Int(box.width), height: Int(box.height), bytes: part(rect), image: image)).offsetBy(dx: box.minX / 2, dy: box.minY / 2)
