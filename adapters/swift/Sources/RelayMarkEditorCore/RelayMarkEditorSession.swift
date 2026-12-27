@@ -221,7 +221,7 @@ public final class RelayMarkEditorSession {
     @ObservationIgnored public var onLinkedTaskItem: ((RelayMarkCollaborativeProse.TaskItem) -> Bool)?
     /// The glyph of a linked item's Task, given the Task's entity and the item's
     /// checkbox, drawn in place of the checkbox; nil when the host has none, and
-    /// the item shows its ordinary checkbox.
+    /// the item shows the glyph of a plain checklist item.
     @ObservationIgnored public var linkedTaskStatus: ((_ entityID: String, _ checked: Bool) -> RelayMarkTaskGlyph?)? {
         didSet { linkedTasksChanged() }
     }

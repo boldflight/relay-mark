@@ -231,7 +231,7 @@ extension RelayMarkReadingView: NSViewRepresentable {
 
 /// The reading view's text: AppKit's own read-only text view on TextKit 2.
 @MainActor
-final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, NSTextViewDelegate, RelayMarkReadingTextSurface {
+final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, NSTextViewDelegate, RelayMarkReadingTextSurface {
     let reading = RelayMarkReadingText()
     var place = RelayMarkReadingPlace()
     var readingLayout: RelayMarkEditorLayout = .viewport
@@ -254,6 +254,7 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
         let view = Self(frame: .zero, textContainer: container)
         view.contentStorage = storage
         storage.delegate = view
+        manager.delegate = view
         view.delegate = view
         view.isEditable = false
         view.isSelectable = true
@@ -383,6 +384,14 @@ final class RelayMarkReadingTextView: NSTextView, NSTextContentStorageDelegate, 
         return MainActor.assumeIsolated { reading.shows(element, in: manager) }
     }
 
+    nonisolated func textLayoutManager(_ manager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
+                                       in element: NSTextElement) -> NSTextLayoutFragment {
+        nonisolated(unsafe) let element = element
+        nonisolated(unsafe) var fragment: NSTextLayoutFragment?
+        MainActor.assumeIsolated { fragment = reading.fragment(for: element) }
+        return fragment!
+    }
+
     // MARK: VoiceOver reads the text area in order; this rotor steps through its passages.
 
     private lazy var passageRotor = NSAccessibilityCustomRotor(
@@ -433,7 +442,7 @@ extension RelayMarkReadingView: UIViewRepresentable {
 
 /// The reading view's text: UIKit's own read-only text view on TextKit 2.
 @MainActor
-final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, UITextViewDelegate, RelayMarkReadingTextSurface {
+final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, NSTextLayoutManagerDelegate, UITextViewDelegate, RelayMarkReadingTextSurface {
     let reading = RelayMarkReadingText()
     var place = RelayMarkReadingPlace()
     var readingLayout: RelayMarkEditorLayout = .viewport {
@@ -459,6 +468,7 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
         let view = Self(frame: .zero, textContainer: container)
         view.contentStorage = storage
         storage.delegate = view
+        manager.delegate = view
         view.delegate = view
         view.isEditable = false
         view.isSelectable = true
@@ -586,6 +596,14 @@ final class RelayMarkReadingTextView: UITextView, NSTextContentStorageDelegate, 
                                         options: NSTextContentManager.EnumerationOptions) -> Bool {
         nonisolated(unsafe) let element = element, manager = manager
         return MainActor.assumeIsolated { reading.shows(element, in: manager) }
+    }
+
+    nonisolated func textLayoutManager(_ manager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
+                                       in element: NSTextElement) -> NSTextLayoutFragment {
+        nonisolated(unsafe) let element = element
+        nonisolated(unsafe) var fragment: NSTextLayoutFragment?
+        MainActor.assumeIsolated { fragment = reading.fragment(for: element) }
+        return fragment!
     }
 
     // MARK: VoiceOver stops once at each passage, in reading order. Text without

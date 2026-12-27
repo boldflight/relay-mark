@@ -54,8 +54,10 @@ and permissively licensed RelayMark. No dependency or fork is being added.
 Implementation decisions:
 
 - System text views own prose rendering, lists, selection and pointer hit testing.
-  Standard text lists render checklist markers; shared commands/accessibility
-  remain their action surface. No independently hit-tested marker gutter.
+  Standard text lists lay out checklist markers. Updated December 27, 2026: a
+  layout fragment draws the checklist and task glyph in the marker's slot, and a
+  tap on the marker rectangle TextKit reports toggles the item. This replaces the
+  earlier decision against any marker hit test. No other custom marker.
 - Remove custom block fragments, manual disclosure/cursor/chip painting, guessed
   final-line height and nearest-character scanning. Folding stays a semantic
   command using Apple's content-storage enumeration hook.

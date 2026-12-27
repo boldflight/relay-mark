@@ -116,20 +116,31 @@ with `@testable import`. The session's contract with the text view
 ## Current native presentation
 
 Apple's OS 27 `NSTextView` and `UITextView` own TextKit 2 rendering, input,
-selection and hit testing. `NSParagraphStyle.textLists` owns bullets, numbers and
-checklist markers. No glyph rectangle reconstruction, marker gutter,
-nearest-character scan or custom caret painting remains.
+selection and hit testing. `NSParagraphStyle.textLists` owns every list marker.
+No glyph rectangle reconstruction, nearest-character scan or custom caret
+painting remains.
 
-One paragraph kind has a Relay layout fragment: a checklist item linked to a
-Task. `RelayLinkedTaskFragment`, supplied through the documented
-`NSTextLayoutManagerDelegate` hook, keeps TextKit's layout and drawing, leaves
-out the marker's own characters and draws the Task's status there, at the
-position the system's line fragment reports. The stored text keeps its ordinary
-marker, so offsets, selection, copying and editing cost are those of any
-checklist, and a status change is a redraw. With no status, or if a system lays
-the marker out differently, the ordinary checkbox shows. Plain checklist items
-and every other paragraph use TextKit's own fragment. The reading view has no
-source of statuses and shows checkboxes.
+List markers are the system's, with one exception: the checklist and task glyph,
+the same one the web draws. A checklist item's paragraph uses
+`RelayChecklistFragment`, supplied through the documented
+`NSTextLayoutManagerDelegate` hook. It keeps TextKit's layout and drawing, leaves
+out the marker's own characters and draws the glyph in their slot, at the
+position the system's line fragment reports. A plain item has two states; an item
+linked to a Task shows the status the host supplies, and a status change is a
+redraw. The glyph has one proportion to the text, within the line's height, so a
+checklist line is as tall as a bullet's. The stored text keeps its ordinary
+marker, so offsets, selection and copying are those of any list. If a system lays
+the marker out differently, its own checkbox shows. No other marker is drawn by
+RelayMark.
+
+A tap or click on the glyph toggles the item, as the VoiceOver action does: the
+hit test is the marker rectangle TextKit reports, widened to a comfortable target
+that stops halfway to the title. It is a system tap or click recognizer, so a
+drag, a scroll and every tap on the text stay with the text view.
+
+The reading view draws the same two states. It has no source of Task statuses, so
+a linked item reads as a plain one. Table cells are a separate TextKit 1 view,
+which draws no list markers of any kind.
 
 The canonical bridge retains Rust/Comrak, ProseMirror/Yjs meaning, UTF-16 range
 mapping, incremental edits, marked input, persistence and semantic undo. Native

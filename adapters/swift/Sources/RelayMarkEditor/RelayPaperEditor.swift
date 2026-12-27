@@ -92,6 +92,8 @@ protocol RelayPaperTextView: AnyObject {
     func unmarkPaperText()
     func applyEmptyTypingStyle()
     func paperNeedsDisplay()
+    /// Where TextKit's container starts in the view.
+    var paperOrigin: CGPoint { get }
     /// Draws linked items' statuses again. Neither the text nor its layout changes.
     func redrawLinkedTasks()
     /// The whole text is about to be replaced: pending paste state no longer applies.

@@ -84,6 +84,13 @@ app hosts, RelayMark adapters, read-only projections and auxiliary editors.
   controls and measurements there; never let a table downgrade the paper view.
   Cell edits, structural commands and undo still use the shared canonical engine
   and collaboration history. This exception does not permit custom geometry.
+- List markers come from the system text engine, with one exception (December 27,
+  2026): the checklist and task glyph. A TextKit layout fragment draws it in the
+  slot of the item's own marker, at the position TextKit reports, and the tap that
+  ticks the item is tested against that same marker rectangle. The stored text
+  keeps its ordinary list marker, the line keeps its height, and the system's
+  checkbox shows where the marker cannot be found. No other marker is drawn by
+  RelayMark.
 - ZERO bespoke text geometry or layout algorithms: no guessed line heights,
   reconstructed glyph/character rectangles, nearest-character loops, manually
   positioned bullets/numbers/carets, click-offset corrections, parallel layout
