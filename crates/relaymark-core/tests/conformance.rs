@@ -238,6 +238,28 @@ fn check_collaboration_fixture(name: &str) {
                 same(&ok(rm::document_to_prosemirror(&ast))["content"][0]["content"], &case["content"], &label);
                 assert_eq!(text(rm::project_markdown(&ast)).trim_end(), case["markdown"], "{label}");
             }
+            // Two chips in one emphasized line, where a stray delimiter would find a partner.
+            let labels = &f["reference_labels"];
+            let list = |key: &str| labels[key].as_array().expect("labels").iter().map(|l| l.as_str().expect("label").to_owned()).collect::<Vec<_>>();
+            let longest = labels["longest_plain"].as_u64().expect("longest_plain") as usize;
+            let long = format!("*字*{}", "字".repeat(longest - 3));
+            let (mut plain, mut escaped) = (list("plain"), list("escaped"));
+            escaped.push(format!("{long}字"));
+            plain.push(long);
+            for (label, is_plain) in plain.iter().map(|l| (l, true)).chain(escaped.iter().map(|l| (l, false))) {
+                let written = |label: &str| format!("[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | {label}]]");
+                let units: String = label.encode_utf16().map(|unit| format!("\\u{unit:04x}")).collect();
+                let source = written(&format!("\"{units}\""));
+                let italic = |text: &str| json!({"type": "text", "marks": [{"type": "italic"}], "text": text});
+                let chip = json!({"type": "relayReference", "attrs": {"entityType": "Task", "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+                    "label": label, "source": source}});
+                let content = json!([italic("see "), chip, italic(" and "), chip, italic(" today")]);
+                let doc = json!({"type": "doc", "content": [{"type": "paragraph", "attrs": {"relaymarkId": id}, "content": content}]});
+                let markdown = text(rm::project_markdown(&ok(rm::prosemirror_to_document(&doc))));
+                let shown = if is_plain { written(label) } else { source };
+                assert_eq!(markdown, format!("*see {shown} and {shown} today*\n"), "{name}: {label:?}");
+                same(&ok(rm::document_to_prosemirror(&read(&markdown)))["content"][0]["content"], &content, &format!("{name}: {label:?}"));
+            }
             // Adjacent text with the same marks, joined: runtimes split unpaired tags differently.
             let words = |content: &Value| {
                 let mut out: Vec<(String, Value)> = Vec::new();

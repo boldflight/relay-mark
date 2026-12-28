@@ -92,14 +92,23 @@ fn code_span(text: &str) -> String {
     format!("{fence}{pad}{text}{pad}{fence}")
 }
 
-/// A reference with its label as it reads. The stored source escapes a whole
-/// label for one `_`, but `_` between letters or digits never opens or closes
-/// emphasis. Any other label the stored source escapes keeps that form.
+/// The longest label written plain, in UTF-16 units. comrak reads a label over
+/// 1000 bytes as text, which this many units and a space never reach.
+const LONGEST_PLAIN_LABEL: usize = 333;
+
+/// A reference with its label as it reads. Both readers take a reference as one
+/// piece, so `*`, `_` or `<` in its label is no syntax. A label they would cut,
+/// trim or decode keeps the stored source, which escapes it whole. So does one
+/// comrak reads as text: with a `|`, or too long.
 fn reference(node: &Value) -> String {
-    static ESCAPED: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
-    let escaped = ESCAPED.get_or_init(|| Regex::new(r#"(?:^|[^\p{L}\p{N}])_|_(?:[^\p{L}\p{N}]|$)|[\r\n\[\]"\\`*<>!]"#).expect("static pattern"));
+    let plain = |label: &str| {
+        json::utf16_len(label) <= LONGEST_PLAIN_LABEL
+            && label == json::js_trim(label)
+            && !label.starts_with('"')
+            && !label.contains(['\r', '\n', '[', ']', '\\', '`', '|'])
+    };
     match (node["props"]["entityType"].as_str(), node["id"].as_str(), node["label"].as_str()) {
-        (Some(kind), Some(id), Some(label)) if label == json::js_trim(label) && !escaped.is_match(label) => format!("[[{kind}: {id} | {label}]]"),
+        (Some(kind), Some(id), Some(label)) if plain(label) => format!("[[{kind}: {id} | {label}]]"),
         _ => node["props"]["source"].as_str().unwrap_or("undefined").to_owned(),
     }
 }
