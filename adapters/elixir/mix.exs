@@ -1,7 +1,7 @@
 defmodule RelayMarkElixir.MixProject do
   use Mix.Project
 
-  @version "0.7.14"
+  @version "0.7.15"
   @source_url "https://github.com/boldflight/relay-mark"
 
   def project do
