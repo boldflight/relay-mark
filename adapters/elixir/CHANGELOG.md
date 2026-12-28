@@ -11,6 +11,9 @@
 - `RelayMark.parse_document/2` and `import_source/2` keep a reference in a table
   cell or right after an exclamation mark. Before, it came back as literal
   brackets, and in a cell one of them was lost.
+- `RelayMark.parse_document/2` and `import_source/2` read a body that opens with
+  a divider and has another later. Before, the text between them was refused as
+  invalid frontmatter.
 - `<u>`, `<mark>`, `<sup>` and `<sub>` pairs import as the marks they are
   written from, not as literal tags.
 - `RelayMark.import_source/2` keeps the marks around inline code, and

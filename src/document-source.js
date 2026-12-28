@@ -59,7 +59,8 @@ export function parseDocument(source,{namespace}={}){
  const exact=exactSourceAST(source);
  if(exact!==undefined)return valid(exact);
  namespace??=source;if(typeof namespace!=='string')throw new TypeError('Invalid import namespace');
- let frontmatter;const fm=source.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);if(fm){frontmatter={};for(const line of fm[1].split('\n')){const m=line.match(/^([^:]+):\s*(.*)$/);if(!m)throw new TypeError('Invalid frontmatter');try{frontmatter[m[1]]=JSON.parse(m[2]);}catch{frontmatter[m[1]]=m[2];}}source=source.slice(fm[0].length);}
+ // Fields start on the line after `---`; a blank line there makes it a divider.
+ let frontmatter;const fm=source.match(/^---\n(?![ \t]*\n)([\s\S]*?)\n---(?:\n|$)/);if(fm){frontmatter={};for(const line of fm[1].split('\n')){const m=line.match(/^([^:]+):\s*(.*)$/);if(!m)throw new TypeError('Invalid frontmatter');try{frontmatter[m[1]]=JSON.parse(m[2]);}catch{frontmatter[m[1]]=m[2];}}source=source.slice(fm[0].length);}
  const blocks=sourceBlocks(source,namespace,[]);if(!blocks.length)blocks.push(block(namespace,[0],'paragraph'));
  return valid({type:'relaymark.document',...(frontmatter?{frontmatter}:{}),blocks});
 }

@@ -110,9 +110,14 @@ pub fn normalize_newlines(source: &str) -> String {
     if source.contains('\r') { source.replace("\r\n", "\n").replace('\r', "\n") } else { source.to_owned() }
 }
 
-/// `^---\n([\s\S]*?)\n---(?:\n|$)`: the fields and the remaining body.
+/// `^---\n(?![ \t]*\n)([\s\S]*?)\n---(?:\n|$)`: the fields and the remaining
+/// body. Fields start on the line after `---`; a blank line there makes it a
+/// divider.
 fn frontmatter_split(source: &str) -> Option<(&str, &str)> {
     let rest = source.strip_prefix("---\n")?;
+    if rest.trim_start_matches([' ', '\t']).starts_with('\n') {
+        return None;
+    }
     let mut offset = 0;
     while let Some(found) = rest[offset..].find("\n---") {
         let at = offset + found;

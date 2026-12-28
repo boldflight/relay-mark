@@ -1,0 +1,46 @@
+{
+  "description": "A paper may open with a divider. Its Markdown starts with `---` and a blank line, which is never frontmatter: frontmatter has its first field on the line after `---`. `cases` import from `markdown` to blocks of the types in `blocks`, with `frontmatter` when given, and project to `projected`, or to the same Markdown. `refused` is frontmatter with a line that is no field.",
+  "cases": [
+    {
+      "name": "a divider at the start and another later",
+      "markdown": "---\n\nBetween\n\n---\n\nAfter\n",
+      "blocks": [
+        "horizontal_rule",
+        "paragraph",
+        "horizontal_rule",
+        "paragraph"
+      ]
+    },
+    {
+      "name": "two dividers at the start",
+      "markdown": "---\n\n---\n\nAfter\n",
+      "blocks": [
+        "horizontal_rule",
+        "horizontal_rule",
+        "paragraph"
+      ]
+    },
+    {
+      "name": "text between dividers that looks like a field",
+      "markdown": "---\n\nDate: Monday\n\n---\n",
+      "blocks": [
+        "horizontal_rule",
+        "paragraph",
+        "horizontal_rule"
+      ]
+    },
+    {
+      "name": "frontmatter before a divider",
+      "markdown": "---\ntitle: Kept\n---\n\n---\n\nAfter\n",
+      "frontmatter": {
+        "title": "Kept"
+      },
+      "blocks": [
+        "horizontal_rule",
+        "paragraph"
+      ],
+      "projected": "---\n\nAfter\n"
+    }
+  ],
+  "refused": "---\ntitle: Kept\nno field\n---\n\nAfter\n"
+}

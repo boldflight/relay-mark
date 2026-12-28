@@ -293,6 +293,19 @@ fn check_collaboration_fixture(name: &str) {
                 assert_eq!(text(rm::project_markdown(&read(&once))), once, "{name}: {}", case["name"]);
             }
         }
+        "opening-divider.json" => {
+            let read = |markdown: &Value| rm::parse_document(markdown.as_str().expect("markdown"), Some("opening-divider"));
+            for case in f["cases"].as_array().into_iter().flatten() {
+                let label = format!("{name}: {}", case["name"]);
+                let ast = read(&case["markdown"]).unwrap_or_else(|e| panic!("{label}: {e}"));
+                let types: Vec<&Value> = ast["blocks"].as_array().into_iter().flatten().map(|block| &block["type"]).collect();
+                same(&json!(types), &case["blocks"], &label);
+                same(&ast["frontmatter"], &case["frontmatter"], &label);
+                let projected = case.get("projected").unwrap_or(&case["markdown"]);
+                assert_eq!(text(rm::project_markdown(&ast)), projected.as_str().expect("projected"), "{label}");
+            }
+            assert_eq!(read(&f["refused"]).expect_err("refused").to_string(), "Invalid frontmatter", "{name}");
+        }
         "inline-atoms-v3-draft.json" => {
             let ast = ok(rm::prosemirror_to_document(&f["normalized"]));
             same(&ast, &f["expected_ast"], name);
