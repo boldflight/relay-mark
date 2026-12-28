@@ -21,13 +21,12 @@ adapters.
   any file in this repository, including commit messages and fixtures.
 - A schema change stays on a branch until a Relay server that serves that
   schema is ready for production, because released apps pin `main`.
-- Portable layer composition is under review for ink. The direction is that an
-  annotation may be drawn over the content it marks, anchored to that content
-  and never to page coordinates, while a document keeps one accessible reading
-  order. The specification still describes linear placement only, and it
-  defines no stroke format or mark storage. Treat the `ink` role as reserved,
-  and change the specification and its fixtures together when that work is
-  scheduled.
+- Ink and comments share one anchor contract,
+  [spec/relaymark/annotations](spec/relaymark/annotations/README.md). A mark may
+  be drawn over the content it marks, anchored to that content and never to page
+  coordinates, while a document keeps one accessible reading order. Marks are
+  host records, never document content. No drawing format is admitted yet; do
+  not add one, or a custom encoding, without an explicit decision.
 
 ## Rules
 

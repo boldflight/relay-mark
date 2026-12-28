@@ -236,7 +236,7 @@ public struct RelayMarkInline: Codable, Equatable, Sendable {
 public struct RelayMarkAnnotation: Codable, Equatable, Sendable {
     public let id: String
     public let type: String
-    public let anchor: RelayMarkAnchor
+    public let anchor: RelayMarkAnnotationAnchor
     public let props: [String: RelayMarkValue]
     public let content: [RelayMarkInline]
 
@@ -244,13 +244,13 @@ public struct RelayMarkAnnotation: Codable, Equatable, Sendable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         type = try container.decode(String.self, forKey: .type)
-        anchor = try container.decode(RelayMarkAnchor.self, forKey: .anchor)
+        anchor = try container.decode(RelayMarkAnnotationAnchor.self, forKey: .anchor)
         props = try container.decodeIfPresent([String: RelayMarkValue].self, forKey: .props) ?? [:]
         content = try container.decodeIfPresent([RelayMarkInline].self, forKey: .content) ?? []
     }
 }
 
-public struct RelayMarkAnchor: Codable, Equatable, Sendable {
+public struct RelayMarkAnnotationAnchor: Codable, Equatable, Sendable {
     public let blockID: String
     public let start: Int?
     public let end: Int?

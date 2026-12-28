@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { equalCanonicalJSON } from "./canonical-json.js";
 import { validateJSONSchema } from "./json-schema.js";
 import { compileRelayMark } from "./runtime.js";
@@ -10,17 +11,29 @@ import { composeLayerContributions } from "./composition.js";
 import { encodeDocumentAttributes, decodeDocumentAttributes } from "./content-edit.js";
 import { admitDescriptor } from "./descriptor.js";
 import { taskDrafts, taskDraftArm, taskDraftBoundary } from "./task-drafts.js";
+import { anchorBlocks, captureAnchor, orderAnnotations, placeDrawing, resolveAnchor } from "./anchors.js";
 import { settingsRebase } from "./settings-rebase.js";
 
-/** Editor rules by relaymark-core job name, as `cases` fixtures call them. */
+const schemaDirectory = fileURLToPath(new URL("../spec/relaymark/schemas/", import.meta.url));
+
+/** Shared rules by relaymark-core job name, as `cases` fixtures call them. */
 const editorJobs = {
+  schema: (input, options) => {
+    const path = resolve(schemaDirectory, options.schema);
+    return validateJSONSchema(input, JSON.parse(readFileSync(path, "utf8")), path);
+  },
   task_drafts: taskDrafts,
   task_draft_arm: taskDraftArm,
   task_draft_boundary: taskDraftBoundary,
   settings_rebase: settingsRebase,
   encode_attributes: (input, options) => encodeDocumentAttributes(options.name, input),
   decode_attributes: (input, options) => decodeDocumentAttributes(options.name, input),
-  admit_descriptor: admitDescriptor
+  admit_descriptor: admitDescriptor,
+  anchor_blocks: anchorBlocks,
+  capture_anchor: captureAnchor,
+  resolve_anchor: resolveAnchor,
+  order_annotations: orderAnnotations,
+  place_drawing: placeDrawing
 };
 
 export function runConformanceSuite(path) {

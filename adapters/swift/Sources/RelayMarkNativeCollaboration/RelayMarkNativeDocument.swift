@@ -971,6 +971,26 @@ public final class RelayMarkNativeDocument {
         return Position(path: path, index: Int(resolved.index), association: Int(resolved.association))
     }
 
+    /// The block and offset a portable Yjs position names now, for
+    /// `RelayMarkAnchor.resolve`; nil when its text is gone. The offset counts
+    /// UTF-16 units, with each inline object as one.
+    public func anchorPoint(_ position: Data) throws -> RelayMarkAnchor.Point? {
+        guard let resolved = try document.resolveXmlRelativePosition(position) else { return nil }
+        return try document.transactSync { transaction in
+            guard let path = self.livePath(of: resolved.node, in: transaction) else { return nil }
+            let inText = resolved.node.kind(in: transaction) == "text"
+            var block = self.root
+            for index in inText ? path.dropLast() : path[...] {
+                guard let child = block.child(at: UInt32(index), in: transaction) else { return nil }
+                block = child
+            }
+            guard let id = try block.attributes(in: transaction)["relaymarkId"] as? String else { return nil }
+            let before = block.children(in: transaction).prefix(inText ? path.last ?? 0 : Int(resolved.index))
+            let offset = before.reduce(0) { $0 + ($1.kind(in: transaction) == "text" ? Int($1.length(in: transaction)) : 1) }
+            return RelayMarkAnchor.Point(blockID: id, offset: offset + (inText ? Int(resolved.index) : 0))
+        }
+    }
+
     private func path(to target: YXmlNode, from node: YXmlNode) -> [Int]? {
         document.transactSync { transaction in self.livePath(of: target, in: transaction) }
     }

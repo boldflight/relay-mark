@@ -9,6 +9,8 @@ defmodule RelayMark.PackagedSpecTest do
     editor/settings-rebase-v1.json
     editor-schema.json
     xml-attribute-encoding.json
+    schemas/relaymark-anchor.schema.json
+    schemas/relaymark-annotation.schema.json
     schemas/relaymark-diagnostic.schema.json
     schemas/relaymark-document.schema.json
     schemas/relaymark-layer-composition.schema.json

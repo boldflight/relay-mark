@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://relaynotes.com/spec/relaymark/schemas/relaymark-annotation.schema.json",
+  "title": "RelayMark ink annotation",
+  "description": "One person's mark on something they can read. Host-held beside the document, never inside it. Carries no owner, audience or grant. Validate anchor with relaymark-anchor.schema.json. See annotations/README.md.",
+  "type": "object",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/textMark"
+    },
+    {
+      "$ref": "#/$defs/drawingMark"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "relaymark.anchor"
+        }
+      }
+    },
+    "textMark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "kind",
+        "anchor"
+      ],
+      "properties": {
+        "type": {
+          "const": "relaymark.annotation"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "highlight",
+            "underline",
+            "strikethrough"
+          ]
+        },
+        "anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "drawingMark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "kind",
+        "anchor",
+        "drawing"
+      ],
+      "properties": {
+        "type": {
+          "const": "relaymark.annotation"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "drawing"
+          ]
+        },
+        "anchor": {
+          "$ref": "#/$defs/anchor"
+        },
+        "order": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "drawing": {
+          "$ref": "#/$defs/drawing"
+        }
+      }
+    },
+    "drawing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "original",
+        "captured"
+      ],
+      "properties": {
+        "original": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "media_type",
+            "digest",
+            "byte_length"
+          ],
+          "properties": {
+            "media_type": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 127,
+              "pattern": "^[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+$"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "byte_length": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "preview": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "media_type",
+            "digest",
+            "byte_length"
+          ],
+          "properties": {
+            "media_type": {
+              "const": "image/png"
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            "byte_length": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "captured": {
+          "$ref": "#/$defs/layout"
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "basis",
+        "size",
+        "lines"
+      ],
+      "properties": {
+        "basis": {
+          "type": "string",
+          "enum": [
+            "text",
+            "box"
+          ]
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

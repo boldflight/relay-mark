@@ -72,6 +72,8 @@ normalization.
 spec/relaymark/
   README.md
   schemas/
+    relaymark-anchor.schema.json
+    relaymark-annotation.schema.json
     relaymark-document.schema.json
     relaymark-conformance-suite.schema.json
     relaymark-diagnostic.schema.json
@@ -114,6 +116,11 @@ spec/relaymark/
     scripture-ask-answered.manifest.json
     scripture-ask-refused.ast.json
     scripture-ask-refused.manifest.json
+  annotations/
+    README.md
+    anchors-v1.json
+    anchors-yjs-v1.json
+    schemas-v1.json
   conformance/
     agent-answer-fixture-receipt.json
     suite.json
@@ -420,6 +427,14 @@ one of `append_to_layer`, `omit`, or `unresolved`. An undisclosed target MUST
 not appear in diagnostics. The composer authorizes nothing, never creates a
 z-stack, and never serializes the composed result back as authored source.
 Source mode edits one selected textual layer.
+
+### Annotations over content
+
+Ink and comments are not blocks and do not take part in composition. Each is a
+host-held record with an anchor to the content it marks, drawn over or beside
+that content, and read directly after it.
+[Anchors, ink and comments](annotations/README.md) defines the anchor, how it
+survives edits, its reading order, and what a drawing carries.
 
 ## Validation Levels
 

@@ -1,5 +1,12 @@
 # RelayMark Elixir adapter release notes
 
+## Unreleased
+
+- `RelayMark.Anchor`: anchors for ink and comments (`blocks/1`, `capture/1`,
+  `resolve/1`, `order/1`, `validate/1`, `validate_annotation/1`), their JSON
+  Schemas, and `priv/collaboration/anchors.js` for the browser. The editor
+  schema hash is unchanged.
+
 ## 0.7.15
 
 - `RelayMark.project_document_markdown/1` writes a reference label as it reads.

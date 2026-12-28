@@ -12,6 +12,11 @@
 - Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
 - Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
 
+## Unreleased: anchors for ink and comments
+
+- One anchor contract for ink and comments (`spec/relaymark/annotations/README.md`): a Yjs range, block offsets and a text quote. An anchor resolves to `attached`, `changed` or `detached`; it notices *Jane* becoming *June* or *Janet* and never moves to a similar word by itself. New engine jobs `anchor_blocks`, `capture_anchor`, `resolve_anchor`, `order_annotations` and `place_drawing`, with shared cases in JavaScript, Rust, Swift and Elixir. The engine artifact must be rebuilt. The document schema, its hash and layer order do not change.
+- Swift: `RelayMarkAnchor`, `RelayMarkDrawingPlacement` and `RelayMarkNativeDocument.anchorPoint(_:)`. Breaking: `RelayMarkRelativeRange` moved from `RelayMarkNativeCollaboration` to `RelayMarkSwift`, and the anchor inside a document annotation is now `RelayMarkAnnotationAnchor`.
+
 ## Elixir adapter 0.7.15
 
 - Readable Markdown writes a reference label as it reads; on Apple from the next Swift engine. Before, one underscore, asterisk, quote, angle bracket or exclamation mark turned the whole label into `\u` escapes. A label keeps the escapes when it has a square bracket, backslash, backtick, bar or line break, starts with a quote, has outer spaces or is longer than 333 UTF-16 units. The stored source and the schema hash do not change.

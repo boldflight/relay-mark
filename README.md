@@ -93,6 +93,10 @@ the portable role/anchor/placement model. Source mode edits one selected
 textual layer; the composed result is never serialized as a replacement source
 document. RelayMark carries no layer grants or private resolved values.
 
+Ink and comments are not layer blocks. They are the host's own records, anchored
+to the content they mark and drawn over or beside it. The shared anchor contract
+is [Anchors, ink and comments](spec/relaymark/annotations/README.md).
+
 See [ADR 0001](docs/adr/0001-safe-agent-paper-composition-profile.md) for the
 authority and fallback decisions.
 

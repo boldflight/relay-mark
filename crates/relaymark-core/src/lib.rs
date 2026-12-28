@@ -22,6 +22,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+mod anchors;
 mod adapter;
 mod clipboard_navigation;
 mod collection_set;
@@ -365,6 +366,37 @@ pub mod edit {
     /// `prepareContentEditWrite(before, steps, after)`.
     pub fn prepare_write(before: &Value, steps: &Value, after: &Value) -> Result<Value> {
         crate::content_edit::prepare_content_edit_write(before, steps, after)
+    }
+}
+
+/// Anchors for ink and comments, and where their marks read and draw
+/// (`spec/relaymark/annotations/README.md`).
+pub mod anchor {
+    use crate::{Result, Value};
+
+    /// `[{id, text}]`: every identified block of a canonical document in reading order.
+    pub fn blocks(document: &Value) -> Result<Value> {
+        crate::anchors::blocks(document)
+    }
+
+    /// `{source, blocks, start, end, range?}` to a text anchor.
+    pub fn capture(input: &Value) -> Result<Value> {
+        crate::anchors::capture(input)
+    }
+
+    /// `{anchor, source, blocks, positions?}` to where the anchor is now.
+    pub fn resolve(input: &Value) -> Result<Value> {
+        crate::anchors::resolve(input)
+    }
+
+    /// `{blocks, annotations}` to the one reading order.
+    pub fn order(input: &Value) -> Result<Value> {
+        crate::anchors::order(input)
+    }
+
+    /// `{state, captured, current}` to `{placement, scale}`.
+    pub fn place_drawing(input: &Value) -> Result<Value> {
+        crate::anchors::place_drawing(input)
     }
 }
 

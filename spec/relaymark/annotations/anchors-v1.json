@@ -1,0 +1,3322 @@
+{
+  "fixture_version": 1,
+  "description": "Anchors for ink and comments. Each case names a relaymark-core job, its input and its exact output (expected) or refusal (expected_error). Offsets are UTF-16 units; see README.md in this directory.",
+  "cases": [
+    {
+      "name": "Every identified block in reading order; an inline object is one unit and a hard break is a newline",
+      "job": "anchor_blocks",
+      "input": {
+        "type": "relaymark.document",
+        "blocks": [
+          {
+            "id": "bd1fab310edae4fd0880144188286186e",
+            "type": "heading",
+            "props": {
+              "level": 1,
+              "headingId": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Plan"
+              }
+            ]
+          },
+          {
+            "id": "b53c3b1daf87b4c5281652295cda44ff9",
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Meet "
+              },
+              {
+                "type": "relay.entity_ref",
+                "id": "11111111-1111-4111-8111-111111111111",
+                "label": "Ana",
+                "props": {
+                  "entityType": "Person",
+                  "source": "[[Person: 11111111-1111-4111-8111-111111111111 | Ana]]"
+                }
+              },
+              {
+                "type": "text",
+                "text": " at"
+              },
+              {
+                "type": "hard_break"
+              },
+              {
+                "type": "text",
+                "text": "noon"
+              }
+            ]
+          },
+          {
+            "id": "bc61ebb10a51345f48c828e1390b3cad7",
+            "type": "list",
+            "props": {
+              "kind": "bullet"
+            },
+            "content": [
+              {
+                "id": "b7e3bada2c8e64a63824089b2494d868f",
+                "type": "list_item",
+                "content": [
+                  {
+                    "id": "b77cf7295f02c4de3875a9483b0dd5d84",
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "One"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "b4a8847bbd5454a22840ed01af4caf39e",
+            "type": "horizontal_rule",
+            "content": []
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "bd1fab310edae4fd0880144188286186e",
+          "text": "Plan"
+        },
+        {
+          "id": "b53c3b1daf87b4c5281652295cda44ff9",
+          "text": "Meet ￼ at\nnoon"
+        },
+        {
+          "id": "bc61ebb10a51345f48c828e1390b3cad7",
+          "text": null
+        },
+        {
+          "id": "b7e3bada2c8e64a63824089b2494d868f",
+          "text": null
+        },
+        {
+          "id": "b77cf7295f02c4de3875a9483b0dd5d84",
+          "text": "One"
+        },
+        {
+          "id": "b4a8847bbd5454a22840ed01af4caf39e",
+          "text": null
+        }
+      ]
+    },
+    {
+      "name": "A selected name keeps its words and their neighbours",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        }
+      },
+      "expected": {
+        "type": "relaymark.anchor",
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "target": {
+          "kind": "text",
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          },
+          "quote": {
+            "exact": "Jane",
+            "prefix": "Call ",
+            "suffix": " today."
+          }
+        }
+      }
+    },
+    {
+      "name": "A Yjs range travels with the anchor",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "range": {
+          "version": 1,
+          "anchor": "AJnyAQMA",
+          "head": "AJnyAQZB"
+        }
+      },
+      "expected": {
+        "type": "relaymark.anchor",
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "target": {
+          "kind": "text",
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          },
+          "quote": {
+            "exact": "Jane",
+            "prefix": "Call ",
+            "suffix": " today."
+          },
+          "range": {
+            "version": 1,
+            "anchor": "AJnyAQMA",
+            "head": "AJnyAQZB"
+          }
+        }
+      }
+    },
+    {
+      "name": "A selection over several blocks joins their text with newlines and skips blocks without text",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane"
+          },
+          {
+            "id": "rule",
+            "text": null
+          },
+          {
+            "id": "p2",
+            "text": "Then Sam"
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p2",
+          "offset": 4
+        }
+      },
+      "expected": {
+        "type": "relaymark.anchor",
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "target": {
+          "kind": "text",
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p2",
+            "offset": 4
+          },
+          "quote": {
+            "exact": "Jane\nThen",
+            "prefix": "Call ",
+            "suffix": " Sam"
+          }
+        }
+      }
+    },
+    {
+      "name": "Empty ends in neighbouring blocks are not part of the selection",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "One"
+          },
+          {
+            "id": "p2",
+            "text": "Two"
+          },
+          {
+            "id": "p3",
+            "text": "Three"
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 3
+        },
+        "end": {
+          "block_id": "p3",
+          "offset": 0
+        }
+      },
+      "expected": {
+        "type": "relaymark.anchor",
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "target": {
+          "kind": "text",
+          "start": {
+            "block_id": "p2",
+            "offset": 0
+          },
+          "end": {
+            "block_id": "p2",
+            "offset": 3
+          },
+          "quote": {
+            "exact": "Two",
+            "prefix": "",
+            "suffix": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "Context stops at 32 units and never splits an emoji",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "😀aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaJanebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb😀"
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 33
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 37
+        }
+      },
+      "expected": {
+        "type": "relaymark.anchor",
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "target": {
+          "kind": "text",
+          "start": {
+            "block_id": "p1",
+            "offset": 33
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 37
+          },
+          "quote": {
+            "exact": "Jane",
+            "prefix": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "suffix": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        }
+      }
+    },
+    {
+      "name": "An empty selection is refused",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane"
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 5
+        }
+      },
+      "expected_error": "Select some text to anchor."
+    },
+    {
+      "name": "A selection that splits an emoji is refused",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "A😀B"
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 2
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 4
+        }
+      },
+      "expected_error": "An anchor cannot split a character."
+    },
+    {
+      "name": "A place outside the text is refused",
+      "job": "capture_anchor",
+      "input": {
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call"
+          }
+        ],
+        "start": {
+          "block_id": "p1",
+          "offset": 0
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        }
+      },
+      "expected_error": "An anchor position must be inside a text block."
+    },
+    {
+      "name": "Insert before: the mark follows its words",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Please call Jane today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 12
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 16
+          }
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "position",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 12
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 16
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Insert a word right after: the words are still the same",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane Doe today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "position",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Insert inside: the place is known but the words changed",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Ja-ne today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 10
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 10
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Replace a letter: Jane is not June",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call June today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Extend the word: Jane is not Janet, though Jane is still there",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Janet today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Delete part: what is left is not what was marked",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Ja today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 7
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 7
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Delete all: the mark waits beside its block",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call  today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 5
+          }
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "text_missing",
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Delete all with the same word once elsewhere: offered, never taken",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call  today."
+          },
+          {
+            "id": "p2",
+            "text": "Jane replied."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 5
+          }
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "text_missing",
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": {
+          "start": {
+            "block_id": "p2",
+            "offset": 0
+          },
+          "end": {
+            "block_id": "p2",
+            "offset": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete all with the same word twice elsewhere: nothing to offer",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call  today."
+          },
+          {
+            "id": "p2",
+            "text": "Jane replied to Jane."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 5
+          }
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "text_missing",
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Delete the first of two equal words: the mark does not jump to the second",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 0
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 4
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "",
+              "suffix": " met Jane"
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": " met Jane"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 0
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 0
+          }
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "text_missing",
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      }
+    },
+    {
+      "name": "Delete the block: the mark is unattached",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p2",
+            "text": "Something else."
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "block_missing",
+        "block_id": null,
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Undo the deletion: the same words between the same neighbours in the same block",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 9
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "block",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Move the block: its identity finds the mark again",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p2",
+            "text": "First."
+          },
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "block",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Move the block, then edit beside the mark: a person confirms",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p2",
+            "text": "First."
+          },
+          {
+            "id": "p1",
+            "text": "Phone Jane today."
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "text_missing",
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": {
+          "start": {
+            "block_id": "p1",
+            "offset": 6
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "Cut and paste into a new block: enough identical text reattaches by quote",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 31
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 35
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Before the meeting please call ",
+              "suffix": " about the travel plan."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p9",
+            "text": "Before the meeting please call Jane about the travel plan."
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "quote",
+        "reason": null,
+        "block_id": "p9",
+        "start": {
+          "block_id": "p9",
+          "offset": 31
+        },
+        "end": {
+          "block_id": "p9",
+          "offset": 35
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Cut and paste a few words into a new block: too little text to be sure",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p9",
+            "text": "Call Jane today."
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "block_missing",
+        "block_id": null,
+        "start": null,
+        "end": null,
+        "suggestion": {
+          "start": {
+            "block_id": "p9",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p9",
+            "offset": 9
+          }
+        }
+      }
+    },
+    {
+      "name": "Two identical copies: neither is chosen or offered",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 31
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 35
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Before the meeting please call ",
+              "suffix": " about the travel plan."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p8",
+            "text": "Before the meeting please call Jane about the travel plan."
+          },
+          {
+            "id": "p9",
+            "text": "Before the meeting please call Jane about the travel plan."
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "block_missing",
+        "block_id": null,
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A reader without Yjs finds unchanged text by its block",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ]
+      },
+      "expected": {
+        "state": "attached",
+        "by": "block",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 9
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A range over two blocks stays while both do",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p2",
+              "offset": 4
+            },
+            "quote": {
+              "exact": "Jane\nThen",
+              "prefix": "Call ",
+              "suffix": " Sam"
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p0",
+            "text": "New."
+          },
+          {
+            "id": "p1",
+            "text": "Call Jane"
+          },
+          {
+            "id": "p2",
+            "text": "Then Sam"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p2",
+            "offset": 4
+          }
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "position",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "end": {
+          "block_id": "p2",
+          "offset": 4
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A range that lost its first block waits beside its last",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p2",
+              "offset": 4
+            },
+            "quote": {
+              "exact": "Jane\nThen",
+              "prefix": "Call ",
+              "suffix": " Sam"
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p2",
+            "text": "Then Sam"
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": {
+            "block_id": "p2",
+            "offset": 4
+          }
+        }
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "block_missing",
+        "block_id": "p2",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Japanese has no spaces: a following honorific changes nothing",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 0
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 2
+            },
+            "quote": {
+              "exact": "花子",
+              "prefix": "",
+              "suffix": "に電話"
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "花子さんに電話"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 0
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 2
+          }
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "position",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 0
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 2
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A combining accent changes the last letter",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 0
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 4
+            },
+            "quote": {
+              "exact": "cafe",
+              "prefix": "",
+              "suffix": " open"
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "café open"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 0
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 4
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 0
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 4
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A skin tone changes the emoji before it",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 3
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "quote": {
+              "exact": "👍",
+              "prefix": "ok ",
+              "suffix": ""
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "ok 👍🏽"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 3
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 5
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 3
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Right-to-left text uses the same logical offsets",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 8
+            },
+            "quote": {
+              "exact": "דנה",
+              "prefix": "שלום ",
+              "suffix": ""
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "הי שלום דנה"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 8
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 11
+          }
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "position",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 8
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 11
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Repeated words are told apart by their neighbours after a move",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 3
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "quote": {
+              "exact": "ha",
+              "prefix": "ha ",
+              "suffix": " ha"
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p2",
+            "text": "x"
+          },
+          {
+            "id": "p1",
+            "text": "ha ha ha"
+          }
+        ],
+        "positions": {
+          "start": null,
+          "end": null
+        }
+      },
+      "expected": {
+        "state": "attached",
+        "by": "block",
+        "reason": null,
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 3
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "Text is compared exactly and never normalized",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 0
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 4
+            },
+            "quote": {
+              "exact": "café",
+              "prefix": "",
+              "suffix": ""
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "café"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 0
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 5
+          }
+        }
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "p1",
+        "start": {
+          "block_id": "p1",
+          "offset": 0
+        },
+        "end": {
+          "block_id": "p1",
+          "offset": 5
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A restored document is a new incarnation: a person confirms",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "two",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ]
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "source_changed",
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      }
+    },
+    {
+      "name": "Another document is never searched for the quote",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-2",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          }
+        ]
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "source_changed",
+        "block_id": null,
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A passage in a fixed edition",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "edition",
+            "id": "example-edition",
+            "revision": "2026-01"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "ch1.2",
+              "offset": 4
+            },
+            "end": {
+              "block_id": "ch1.2",
+              "offset": 15
+            },
+            "quote": {
+              "exact": "quick brown",
+              "prefix": "The ",
+              "suffix": " fox"
+            }
+          }
+        },
+        "source": {
+          "kind": "edition",
+          "id": "example-edition",
+          "revision": "2026-01"
+        },
+        "blocks": [
+          {
+            "id": "ch1.1",
+            "text": "A title"
+          },
+          {
+            "id": "ch1.2",
+            "text": "The quick brown fox"
+          }
+        ]
+      },
+      "expected": {
+        "state": "attached",
+        "by": "position",
+        "reason": null,
+        "block_id": "ch1.2",
+        "start": {
+          "block_id": "ch1.2",
+          "offset": 4
+        },
+        "end": {
+          "block_id": "ch1.2",
+          "offset": 15
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A new revision of the edition: offered, never moved silently",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "edition",
+            "id": "example-edition",
+            "revision": "2026-01"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "ch1.2",
+              "offset": 4
+            },
+            "end": {
+              "block_id": "ch1.2",
+              "offset": 15
+            },
+            "quote": {
+              "exact": "quick brown",
+              "prefix": "The ",
+              "suffix": " fox"
+            }
+          }
+        },
+        "source": {
+          "kind": "edition",
+          "id": "example-edition",
+          "revision": "2026-02"
+        },
+        "blocks": [
+          {
+            "id": "ch1.2",
+            "text": "Then the quick brown fox"
+          }
+        ]
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "source_changed",
+        "block_id": "ch1.2",
+        "start": null,
+        "end": null,
+        "suggestion": {
+          "start": {
+            "block_id": "ch1.2",
+            "offset": 9
+          },
+          "end": {
+            "block_id": "ch1.2",
+            "offset": 20
+          }
+        }
+      }
+    },
+    {
+      "name": "A new revision without the passage",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "edition",
+            "id": "example-edition",
+            "revision": "2026-01"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "ch1.2",
+              "offset": 4
+            },
+            "end": {
+              "block_id": "ch1.2",
+              "offset": 15
+            },
+            "quote": {
+              "exact": "quick brown",
+              "prefix": "The ",
+              "suffix": " fox"
+            }
+          }
+        },
+        "source": {
+          "kind": "edition",
+          "id": "example-edition",
+          "revision": "2026-02"
+        },
+        "blocks": [
+          {
+            "id": "ch1.2",
+            "text": "The slow fox"
+          }
+        ]
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "source_changed",
+        "block_id": "ch1.2",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "An edition whose text no longer matches its revision is not trusted",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "edition",
+            "id": "example-edition",
+            "revision": "2026-01"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "ch1.2",
+              "offset": 4
+            },
+            "end": {
+              "block_id": "ch1.2",
+              "offset": 15
+            },
+            "quote": {
+              "exact": "quick brown",
+              "prefix": "The ",
+              "suffix": " fox"
+            }
+          }
+        },
+        "source": {
+          "kind": "edition",
+          "id": "example-edition",
+          "revision": "2026-01"
+        },
+        "blocks": [
+          {
+            "id": "ch1.2",
+            "text": "The quick green fox"
+          }
+        ]
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "text_changed",
+        "block_id": "ch1.2",
+        "start": {
+          "block_id": "ch1.2",
+          "offset": 4
+        },
+        "end": {
+          "block_id": "ch1.2",
+          "offset": 15
+        },
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A block keeps its marks when its text changes",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "block",
+            "block_id": "p1"
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Anything"
+          }
+        ]
+      },
+      "expected": {
+        "state": "attached",
+        "by": "block",
+        "reason": null,
+        "block_id": "p1",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A deleted block leaves its marks unattached",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "block",
+            "block_id": "p1"
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p2",
+            "text": "x"
+          }
+        ]
+      },
+      "expected": {
+        "state": "detached",
+        "by": null,
+        "reason": "block_missing",
+        "block_id": null,
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A region of the same image",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "region",
+            "block_id": "img",
+            "x": 0.25,
+            "y": 0.1,
+            "width": 0.5,
+            "height": 0.2,
+            "content": "sha256:a"
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "img",
+            "text": null,
+            "content": "sha256:a"
+          }
+        ]
+      },
+      "expected": {
+        "state": "attached",
+        "by": "block",
+        "reason": null,
+        "block_id": "img",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "A region of a replaced image",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "region",
+            "block_id": "img",
+            "x": 0.25,
+            "y": 0.1,
+            "width": 0.5,
+            "height": 0.2,
+            "content": "sha256:a"
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "img",
+            "text": null,
+            "content": "sha256:b"
+          }
+        ]
+      },
+      "expected": {
+        "state": "changed",
+        "by": null,
+        "reason": "content_changed",
+        "block_id": "img",
+        "start": null,
+        "end": null,
+        "suggestion": null
+      }
+    },
+    {
+      "name": "An unknown anchor is refused",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "page"
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": []
+      },
+      "expected_error": "Unsupported anchor."
+    },
+    {
+      "name": "A resolved place outside the text is refused",
+      "job": "resolve_anchor",
+      "input": {
+        "anchor": {
+          "type": "relaymark.anchor",
+          "source": {
+            "kind": "document",
+            "id": "note-1",
+            "incarnation": "one",
+            "schema": "relaymark-prosemirror",
+            "root": "default"
+          },
+          "target": {
+            "kind": "text",
+            "start": {
+              "block_id": "p1",
+              "offset": 5
+            },
+            "end": {
+              "block_id": "p1",
+              "offset": 9
+            },
+            "quote": {
+              "exact": "Jane",
+              "prefix": "Call ",
+              "suffix": " today."
+            }
+          }
+        },
+        "source": {
+          "kind": "document",
+          "id": "note-1",
+          "incarnation": "one",
+          "schema": "relaymark-prosemirror",
+          "root": "default"
+        },
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call"
+          }
+        ],
+        "positions": {
+          "start": {
+            "block_id": "p1",
+            "offset": 5
+          },
+          "end": {
+            "block_id": "p1",
+            "offset": 9
+          }
+        }
+      },
+      "expected_error": "An anchor position must be inside a text block."
+    },
+    {
+      "name": "Marks read after their block: by start, then order, then id, with detached marks last",
+      "job": "order_annotations",
+      "input": {
+        "blocks": [
+          {
+            "id": "p1",
+            "text": "Call Jane today."
+          },
+          {
+            "id": "p2",
+            "text": "Sam"
+          }
+        ],
+        "annotations": [
+          {
+            "id": "e",
+            "resolution": {
+              "state": "detached",
+              "by": null,
+              "reason": "block_missing",
+              "block_id": null,
+              "start": null,
+              "end": null,
+              "suggestion": null
+            }
+          },
+          {
+            "id": "d",
+            "resolution": {
+              "state": "detached",
+              "by": null,
+              "reason": "text_missing",
+              "block_id": "p1",
+              "start": null,
+              "end": null,
+              "suggestion": null
+            }
+          },
+          {
+            "id": "c",
+            "order": 1,
+            "resolution": {
+              "state": "attached",
+              "by": "position",
+              "reason": null,
+              "block_id": "p1",
+              "start": {
+                "block_id": "p1",
+                "offset": 5
+              },
+              "end": {
+                "block_id": "p1",
+                "offset": 9
+              },
+              "suggestion": null
+            }
+          },
+          {
+            "id": "z",
+            "order": 0,
+            "resolution": {
+              "state": "changed",
+              "by": null,
+              "reason": "text_changed",
+              "block_id": "p1",
+              "start": {
+                "block_id": "p1",
+                "offset": 5
+              },
+              "end": {
+                "block_id": "p1",
+                "offset": 9
+              },
+              "suggestion": null
+            }
+          },
+          {
+            "id": "b",
+            "order": 1,
+            "resolution": {
+              "state": "attached",
+              "by": "position",
+              "reason": null,
+              "block_id": "p1",
+              "start": {
+                "block_id": "p1",
+                "offset": 5
+              },
+              "end": {
+                "block_id": "p1",
+                "offset": 9
+              },
+              "suggestion": null
+            }
+          },
+          {
+            "id": "a",
+            "resolution": {
+              "state": "attached",
+              "by": "position",
+              "reason": null,
+              "block_id": "p2",
+              "start": {
+                "block_id": "p2",
+                "offset": 0
+              },
+              "end": {
+                "block_id": "p2",
+                "offset": 3
+              },
+              "suggestion": null
+            }
+          },
+          {
+            "id": "f",
+            "order": 9,
+            "resolution": {
+              "state": "attached",
+              "by": "position",
+              "reason": null,
+              "block_id": "p1",
+              "start": {
+                "block_id": "p1",
+                "offset": 0
+              },
+              "end": {
+                "block_id": "p1",
+                "offset": 4
+              },
+              "suggestion": null
+            }
+          }
+        ]
+      },
+      "expected": {
+        "items": [
+          {
+            "block_id": "p1",
+            "annotation_ids": [
+              "f",
+              "z",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          {
+            "block_id": "p2",
+            "annotation_ids": [
+              "a"
+            ]
+          }
+        ],
+        "unattached": [
+          "e"
+        ]
+      }
+    },
+    {
+      "name": "The same phrase at the same size",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        },
+        "current": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "over",
+        "scale": 1
+      }
+    },
+    {
+      "name": "Larger type scales the drawing evenly",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        },
+        "current": {
+          "basis": "text",
+          "size": 24,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 120,
+              "height": 30
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "over",
+        "scale": 1.5
+      }
+    },
+    {
+      "name": "A phrase that wraps is shown beside, never squeezed",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        },
+        "current": {
+          "basis": "text",
+          "size": 24,
+          "lines": [
+            {
+              "x": 60,
+              "y": 0,
+              "width": 60,
+              "height": 30
+            },
+            {
+              "x": 0,
+              "y": 30,
+              "width": 60,
+              "height": 30
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "beside",
+        "scale": 1.5
+      }
+    },
+    {
+      "name": "A two-line drawing whose second line starts elsewhere no longer fits",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 40,
+              "y": 0,
+              "width": 60,
+              "height": 20
+            },
+            {
+              "x": 0,
+              "y": 20,
+              "width": 50,
+              "height": 20
+            }
+          ]
+        },
+        "current": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 90,
+              "y": 0,
+              "width": 60,
+              "height": 20
+            },
+            {
+              "x": 0,
+              "y": 20,
+              "width": 50,
+              "height": 20
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "beside",
+        "scale": 1
+      }
+    },
+    {
+      "name": "A changed target is never drawn over",
+      "job": "place_drawing",
+      "input": {
+        "state": "changed",
+        "captured": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        },
+        "current": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "beside",
+        "scale": 1
+      }
+    },
+    {
+      "name": "An image at half the width",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "box",
+          "size": 800,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 800,
+              "height": 600
+            }
+          ]
+        },
+        "current": {
+          "basis": "box",
+          "size": 400,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 400,
+              "height": 300
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "over",
+        "scale": 0.5
+      }
+    },
+    {
+      "name": "A cropped image does not fit",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "box",
+          "size": 800,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 800,
+              "height": 600
+            }
+          ]
+        },
+        "current": {
+          "basis": "box",
+          "size": 400,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 400,
+              "height": 200
+            }
+          ]
+        }
+      },
+      "expected": {
+        "placement": "beside",
+        "scale": 0.5
+      }
+    },
+    {
+      "name": "A layout without lines is refused",
+      "job": "place_drawing",
+      "input": {
+        "state": "attached",
+        "captured": {
+          "basis": "text",
+          "size": 16,
+          "lines": [
+            {
+              "x": 0,
+              "y": 0,
+              "width": 80,
+              "height": 20
+            }
+          ]
+        },
+        "current": {
+          "basis": "text",
+          "size": 16,
+          "lines": []
+        }
+      },
+      "expected_error": "Invalid drawing layout."
+    }
+  ]
+}

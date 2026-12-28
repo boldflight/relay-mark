@@ -13,6 +13,9 @@ await copyFile('spec/relaymark/editor/input-rules-v1.json','adapters/elixir/priv
 // The shared settings-rebase contract the browser's question block implements (copyFile throws if missing).
 await copyFile('spec/relaymark/editor/settings-rebase-v1.json','adapters/elixir/priv/relaymark/editor/settings-rebase-v1.json')
 await writeFile('adapters/swift/Sources/RelayMarkModel/PMSchema.swift', 'import Foundation\n\n/// Generated from spec/relaymark/editor-schema.json. Never edit independently.\npackage enum RelayMarkNativeProseMirrorSchema {\n    package static let json = #"'+JSON.stringify(editorSchema)+'"#\n    package static let nodeAttributeOrder: [String: [String]] = '+JSON.stringify(Object.fromEntries(editorSchema.nodes.map(node=>[node.name,Object.keys(node.attrs??{})]))).replaceAll('{','[').replaceAll('}',']')+'\n    package static let markAttributeOrder: [String: [String]] = '+JSON.stringify(Object.fromEntries(editorSchema.marks.map(mark=>[mark.name,Object.keys(mark.attrs??{})]))).replaceAll('{','[').replaceAll('}',']')+'\n}\n')
+for (const name of ['relaymark-anchor.schema.json', 'relaymark-annotation.schema.json', 'relaymark-document.schema.json']) {
+  await copyFile(`spec/relaymark/schemas/${name}`, `adapters/elixir/priv/relaymark/schemas/${name}`)
+}
 const directives = await Promise.all((await readdir('spec/relaymark/directives')).filter(name => name.endsWith('.json')).sort().map(async name => JSON.parse(await readFile('spec/relaymark/directives/'+name,'utf8'))))
 await writeFile('src/directive-registry.js', '// Generated from spec/relaymark/directives. Never edit independently.\nexport const directiveSpecifications = '+JSON.stringify(directives)+';\n')
 
@@ -32,5 +35,9 @@ await build({ entryPoints: ['src/editor.js'], bundle: true, format: 'esm', platf
 // The client-only settings rebase (spec/relaymark/editor/settings-rebase-v1.json) for the browser's
 // question block, bundled with its canonical JSON comparison so it loads with no other module.
 await build({ entryPoints: ['src/settings-rebase.js'], bundle: true, format: 'esm', platform: 'browser', target: 'es2023', minify: true, legalComments: 'inline', outfile: 'adapters/elixir/priv/collaboration/settings-rebase.js' })
+
+// Anchors for ink and comments (spec/relaymark/annotations/README.md). Document projection stays in
+// the shared sibling modules, so the browser loads one copy of each.
+await build({ entryPoints: ['src/anchors.js'], bundle: true, format: 'esm', platform: 'browser', target: 'es2023', external: ['./document-adapter.js', './editor-schema.js'], minify: true, legalComments: 'inline', outfile: 'adapters/elixir/priv/collaboration/anchors.js' })
 
 await build({ entryPoints: ['src/document-url.js'], bundle: true, format: 'esm', platform: 'browser', target: 'es2023', minify: true, legalComments: 'inline', outfile: 'adapters/elixir/priv/collaboration/document-url.js' })

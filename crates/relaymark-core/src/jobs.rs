@@ -162,6 +162,12 @@ fn dispatch(job: &str, input: &[u8], options: &[u8]) -> Answer {
         "collection_set" => engine(rm::edit::collection_set(&json(input)?), value_out),
         "clipboard_anchors" => engine(rm::edit::plan_clipboard_anchors(&json(input)?), value_out),
         "clipboard_headings" => engine(rm::edit::plan_clipboard_headings(&json(input)?), value_out),
+        // Anchors for ink and comments (spec/relaymark/annotations/README.md).
+        "anchor_blocks" => engine(rm::anchor::blocks(&document(input)?), value_out),
+        "capture_anchor" => engine(rm::anchor::capture(&json(input)?), value_out),
+        "resolve_anchor" => engine(rm::anchor::resolve(&json(input)?), value_out),
+        "order_annotations" => engine(rm::anchor::order(&json(input)?), value_out),
+        "place_drawing" => engine(rm::anchor::place_drawing(&json(input)?), value_out),
         "contract" => Ok(value_out(rm::contract())),
         other => Err(format!("Unknown RelayMark job {other}")),
     }
