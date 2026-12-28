@@ -508,7 +508,7 @@ struct RelayMarkEditorTextKit2TableTests {
         #expect(ignored == [NSRange(location: paper.offset("\u{FFFC}"), length: 1)], "Writing Tools excludes the preserved attachment")
     }
 
-    @Test func findInPaperSelectsThePreservedTableForACellMatch() throws {
+    @Test func findInPaperSelectsACellMatchInItsCell() throws {
         let paper = try mount(table)
         defer { paper.retire() }
         let finder = paper.view.paperFinder
@@ -518,7 +518,10 @@ struct RelayMarkEditorTextKit2TableTests {
         #expect(finder.contentView(at: match.location, effectiveCharacterRange: &effective) === paper.view)
         #expect(effective == paper.table.canonicalRange)
         finder.selectedRanges = [NSValue(range: match)]
-        #expect(paper.view.selectedRange() == NSRange(location: paper.offset("\u{FFFC}"), length: 1))
+        let native = paper.table.grid.textView
+        #expect(paper.window.firstResponder === native && paper.view.selectedRange().length == 0)
+        #expect((native.string as NSString).substring(with: native.selectedRange()) == "lower right")
+        #expect(finder.firstSelectedRange == match, "Find Next continues after this match")
         #expect(finder.rects(forCharacterRange: match)?.isEmpty == false)
     }
 

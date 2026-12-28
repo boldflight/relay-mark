@@ -18,6 +18,7 @@
 - Swift: `RelayMarkAnchor`, `RelayMarkDrawingPlacement` and `RelayMarkNativeDocument.anchorPoint(_:)`. Breaking: `RelayMarkRelativeRange` moved from `RelayMarkNativeCollaboration` to `RelayMarkSwift`, and the anchor inside a document annotation is now `RelayMarkAnnotationAnchor`.
 - Swift: the editor makes and shows anchors. `RelayMarkEditorSession.captureAnchor(source:)` anchors the selected words in the live document, `resolveAnchor(_:source:)` says where an anchor is now, and `revealAnchor(_:source:)` selects and scrolls to it only while it is `attached`, without bringing up the keyboard on iPhone and iPad. `RelayMarkNativeDocument.anchorRange(from:to:)` makes the Yjs range. Do not build an anchor from `selectionRelativeRange()`: text typed at its end would join the marked words.
 - Swift fix, data loss: the next key could replace a whole table when the selection was in one of its cells but the keyboard was in the paper's own view: after `requestFocus(at:)`, inserting a table, an undo, or any update with the caret right beside a table. The paper's view now shows such a selection as a caret, where no key edits, and gives the keyboard to the cell. Only a table the reader selected is replaced by typing, and Delete with the caret before a table selects it first.
+- Swift fix, data loss: Find in a paper on the Mac selects a match inside a table in its cell. Before, it selected the whole table, and the next key after closing Find replaced it.
 
 ## Elixir adapter 0.7.15
 
