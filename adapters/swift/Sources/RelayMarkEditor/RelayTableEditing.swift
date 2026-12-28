@@ -105,7 +105,7 @@ final class RelayTableEditor<Session: RelayPaperTextEditing>: RelayTableEditing 
                 if applied { refresh(); return }
                 RelayPaperRefusal.feedback()
             }
-            table.grid.refresh()
+            restore(table.grid)
             return
         }
         pendingTyping = nil
@@ -115,11 +115,17 @@ final class RelayTableEditor<Session: RelayPaperTextEditing>: RelayTableEditing 
         guard isEditable, NSMaxRange(inserted) <= native.length,
               (native.string as NSString).substring(with: inserted) == pending.text,
               session.typeNatively(range: pending.paper, replacement: pending.text) else {
-            table.grid.refresh()
+            restore(table.grid)
             RelayPaperRefusal.feedback()
             return
         }
         refresh()
+    }
+
+    /// Shows the paper's own text and caret again. A caret left after refused text would be in another cell.
+    private func restore(_ grid: RelayTableGridView) {
+        grid.refresh()
+        if let selection = session.nativeSelection { grid.showSelection(paper: selection) }
     }
 
     func selectionDidChange() {

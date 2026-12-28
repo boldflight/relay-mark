@@ -361,6 +361,45 @@ struct RelayMarkEditorTextKit2TableTests {
         #expect(paper.table.cells.first?.text.string == "typed")
     }
 
+    /// A new table with the caret in its empty first cell.
+    private func mountInsertedTable() throws -> (Mounted, RelayNativeTableTextView, NSRange) {
+        let paper = try mount("Before\n\nInsert here\n\nAfter")
+        paper.editor.setNativeSelection((paper.paperText as NSString).range(of: "Insert here"))
+        paper.editor.insertTable()
+        paper.coordinator.update(paper.view)
+        paper.layout()
+        let start = NSRange(location: paper.table.start, length: 0)
+        let native = try focus(start, in: paper)
+        paper.editor.setNativeSelection(start)
+        try #require(native.string == String(repeating: "\n", count: 9) && native.selectedRange().location == 0)
+        return (paper, native, start)
+    }
+
+    /// The system can insert text in its own typing attributes and without asking the delegate first.
+    @Test func textInsertedWithoutTheCellsAttributesStaysInItsEmptyCell() throws {
+        let (paper, native, start) = try mountInsertedTable()
+        defer { paper.retire() }
+        native.textStorageValue.replaceCharacters(in: NSRange(location: 0, length: 0), with: NSAttributedString(string: "typed"))
+        native.didChangeText()
+        #expect(paper.table.cells.map(\.text.string) == ["typed"] + Array(repeating: "", count: 8))
+        #expect(native.string == "typed" + String(repeating: "\n", count: 9))
+        #expect(paper.editor.nativeSelection == NSRange(location: start.location + 5, length: 0))
+    }
+
+    @Test func aRefusedCellEditPutsTheCaretBackInItsCell() throws {
+        let (paper, native, start) = try mountInsertedTable()
+        defer { paper.retire() }
+        // Two edits before one report cannot be one replacement.
+        for text in ["a", "b"] {
+            native.textStorageValue.replaceCharacters(in: NSRange(location: 0, length: 0), with: NSAttributedString(string: text))
+        }
+        native.setSelectedRange(NSRange(location: 2, length: 0))
+        native.didChangeText()
+        #expect(native.string == String(repeating: "\n", count: 9))
+        #expect(native.selectedRange().location == 0, "The next key would type in another cell")
+        #expect(paper.editor.nativeSelection == start)
+    }
+
     @Test func nativeSelectAllMapsTheLastCellBeforeSharedTableCommands() throws {
         let paper = try mount(table)
         defer { paper.retire() }

@@ -4,6 +4,7 @@
 
 - Swift fix, data loss: the next key could replace a whole table when the selection was in one of its cells but the keyboard was in the paper's own view: after a host set the selection there or asked for focus, inserting a table, an undo, or any update with the caret right beside a table. The paper's view now shows such a selection as a caret, where no key edits, and gives the keyboard to the cell. Only a table the reader selected is replaced by typing, and Delete with the caret before a table selects it first.
 - Swift fix, data loss: Find in a paper on the Mac selects a match inside a table in its cell. Before, it selected the whole table, and the next key after closing Find replaced it.
+- Swift fix: text the system inserts in an empty table cell without asking first, as iOS can, is kept. Before, it was refused and the caret moved to a later cell. A refused cell edit now also leaves the caret in its cell.
 
 ## Elixir adapter 0.7.13
 
