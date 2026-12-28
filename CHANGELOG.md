@@ -5,6 +5,9 @@
 - Swift: every checklist item in the editor draws the glyph the web draws, in place of the system's checkbox: a ring, green with a check once ticked. An item linked to a Task shows the status from `RelayMarkEditorSession.linkedTaskStatus`. All have one size beside the same text, and a checklist line is as tall as a bullet's.
 - Swift: checklist titles start in the same column as bullets, ticked or not, at every text size. From about 28 points up they stood further right, and ticked ones further than unticked. The glyph stops growing where it and its gap fill that column, at about 25 points of text.
 - Swift: copied checklist items carry the system's box and check markers in rich text. Before, Apple's own apps read them with an empty marker. Pasting rich text with lists into the paper keeps the lists, their ticks, nesting and marks; before, every list became paragraphs.
+- Swift fix: lists paste as lists in a paper nobody has tapped yet. Every nested item keeps its own tick, a numbered list goes on at its next number after nested checklist items, and items copied from inside a nested list stay beside each other.
+- Swift fix: after a paste the caret stands at the end of the pasted text, and several copied items paste in order. Before, both could land inside the first pasted paragraph.
+- Fix, from the next Swift engine: a checklist copied from a web editor pastes with its ticks and nesting. The import refused the checkboxes the web draws.
 - Swift: a tap or click on the glyph ticks the item again, and Undo takes it back. A linked item goes to `onLinkedTaskItem`, as before.
 - Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
 - Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
