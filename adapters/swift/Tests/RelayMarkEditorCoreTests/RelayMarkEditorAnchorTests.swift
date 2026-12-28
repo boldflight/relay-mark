@@ -48,7 +48,7 @@ struct RelayMarkEditorAnchorTests {
         paper.editor.setNativeSelection(NSRange(location: 0, length: 0))
         #expect(try paper.editor.revealAnchor(anchor, source: source).state == .attached)
         #expect(paper.selected == "Jane" && paper.editor.nativeSelection?.location == 15)
-        #expect(paper.editor.focusRequest != nil)
+        #expect(paper.editor.focusRequest == .reveal, "Showing a mark is reading, not writing")
     }
 
     @Test("A mark made in the browser is shown only where the shared cases attach it")

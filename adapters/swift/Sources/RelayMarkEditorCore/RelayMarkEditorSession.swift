@@ -50,7 +50,7 @@ public final class RelayMarkEditorSession {
     /// Sections of the text revision they were read from.
     @ObservationIgnored var sectionCache: (revision: Int, sections: [RelayPaperSection])?
     /// A host's request to move keyboard focus into the paper, until a view takes it.
-    @ObservationIgnored package var focusRequest: RelayPaperFocus?
+    @ObservationIgnored package var focusRequest: RelayPaperFocusRequest?
     @ObservationIgnored package var onFocusRequest: (() -> Void)?
     /// Folded sections by destination name: this session's view state, never saved or synced.
     public internal(set) var foldedSections: Set<String> = []

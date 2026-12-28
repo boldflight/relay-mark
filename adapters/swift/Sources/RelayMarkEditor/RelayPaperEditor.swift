@@ -100,7 +100,39 @@ protocol RelayPaperTextView: AnyObject {
     func replaceAllText(_ text: NSAttributedString)
 }
 
+/// The native view that can hold the session's selection exactly.
+@MainActor
+enum RelaySelectionHolder {
+    case paper
+    /// The paper's own view holds a table as one character, so only the table's
+    /// view can select words in a cell. In the paper's view the same selection
+    /// is the whole table, and one key would replace it.
+    case table(RelayTableGridView)
+    /// The selection starts or ends inside a table; `nearest` is where it is, in view offsets.
+    case none(nearest: NSRange)
+}
+
 extension RelayPaperTextView {
+    var selectionHolder: RelaySelectionHolder {
+        guard let range = editingSession?.nativeSelection else { return .paper }
+        if let index = paper.tables.table(containing: range) { return .table(paper.tables.spans[index].table.grid) }
+        if paper.tables.view(range) != nil { return .paper }
+        let start = paper.tables.view(range.location) ?? paper.tables.spans.first {
+            NSIntersectionRange($0.table.canonicalRange, range).length > 0
+        }?.view ?? 0
+        return .none(nearest: NSRange(location: start, length: 0))
+    }
+
+    /// Selects the session's selection in a table just scrolled to. False when
+    /// the table is not on screen or cannot show exactly that range.
+    func showSelection(in grid: RelayTableGridView) -> Bool {
+        // TextKit adds an attachment's view when its line is laid out in the viewport.
+        textLayoutManager?.textViewportLayoutController.layoutViewport()
+        guard grid.window != nil, let range = editingSession?.nativeSelection else { return false }
+        grid.showSelection(paper: range)
+        return grid.projection.nativeRange(forPaper: range) == grid.nativeSelection
+    }
+
     var viewLength: Int { paperStorage.length }
     var paperLength: Int { paper.tables.paper(viewLength) }
     var paperSelection: NSRange { paper.tables.paper(viewSelection) }

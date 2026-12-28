@@ -268,6 +268,12 @@ final class RelayNativeTableTextView: UITextView {
         return CGSize(width: width, height: fitted.height)
     }
 
+    /// As the paper's own view does, by UIKit's caret rectangle.
+    func scrollSelectionToVisible() {
+        guard let end = selectedTextRange?.end else { return }
+        scrollRectToVisible(caretRect(for: end), animated: false)
+    }
+
     override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {
         var ancestor = superview
         while let view = ancestor {

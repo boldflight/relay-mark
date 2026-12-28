@@ -276,6 +276,40 @@ struct RelayMarkEditorTextKit2TableTests {
         #expect(paper.view.textLayoutManager != nil)
     }
 
+    /// The paper's view holds the table as one character: focus left there, a key replaces the table.
+    @Test func aRevealedCellAnchorSelectsAndTypesOnlyInItsCell() throws {
+        let paper = try mount(table)
+        defer { paper.retire() }
+        let source = RelayMarkAnchor.Source.document(id: "note", incarnation: "one", schema: "relaymark-prosemirror", root: "default")
+        let words = (paper.paperText as NSString).range(of: "right cell")
+        paper.editor.setNativeSelection(words)
+        let anchor = try paper.editor.captureAnchor(source: source)
+        paper.editor.setNativeSelection(NSRange(location: 0, length: 0))
+        paper.window.makeFirstResponder(paper.view)
+
+        #expect(try paper.editor.revealAnchor(anchor, source: source).state == .attached)
+
+        let native = paper.table.grid.textView
+        #expect(paper.window.firstResponder === native)
+        #expect((native.string as NSString).substring(with: native.selectedRange()) == "right cell")
+        #expect(paper.editor.nativeSelection == words)
+        native.insertText("new", replacementRange: NSRange(location: NSNotFound, length: 0))
+        paper.coordinator.update(paper.view)
+        #expect(paper.table.cells.map(\.text.string) == ["Name", "Note", "left cell", "new", "lower left", "lower right"])
+    }
+
+    @Test func aRevealedAnchorThatEndsInsideATableLeavesNoViewWithTheKeyboard() throws {
+        let paper = try mount(table)
+        defer { paper.retire() }
+        let source = RelayMarkAnchor.Source.document(id: "note", incarnation: "one", schema: "relaymark-prosemirror", root: "default")
+        let end = NSMaxRange((paper.paperText as NSString).range(of: "left cell"))
+        paper.editor.setNativeSelection(NSRange(location: 0, length: end))
+        let anchor = try paper.editor.captureAnchor(source: source)
+        paper.window.makeFirstResponder(paper.view)
+        #expect(try paper.editor.revealAnchor(anchor, source: source).state == .attached)
+        #expect(paper.window.firstResponder !== paper.view && paper.window.firstResponder !== paper.table.grid.textView)
+    }
+
     @Test func nativeSelectAllMapsTheLastCellBeforeSharedTableCommands() throws {
         let paper = try mount(table)
         defer { paper.retire() }

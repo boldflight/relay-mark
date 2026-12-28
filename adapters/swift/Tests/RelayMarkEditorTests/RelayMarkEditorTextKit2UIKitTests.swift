@@ -73,6 +73,43 @@ struct RelayMarkEditorTextKit2UIKitTests {
         #expect(ignored == [NSRange(location: 7, length: 1)])
     }
 
+    /// The paper's view holds the table as one character: focus left there, a key replaces the table.
+    @Test(arguments: [false, true])
+    func aRevealedCellAnchorSelectsOnlyItsWords(keyboardUp: Bool) throws {
+        let (editor, coordinator, view, window) = try mount()
+        defer { retire(coordinator, view, window) }
+        let source = RelayMarkAnchor.Source.document(id: "note", incarnation: "one", schema: "relaymark-prosemirror", root: "default")
+        let words = (String(editor.text.characters) as NSString).range(of: "right cell")
+        editor.setNativeSelection(words)
+        let anchor = try editor.captureAnchor(source: source)
+        editor.setNativeSelection(NSRange(location: 0, length: 0))
+        coordinator.update(view)
+        if keyboardUp { try #require(view.becomeFirstResponder()) }
+
+        #expect(try editor.revealAnchor(anchor, source: source).state == .attached)
+
+        let table = try #require(view.paper.tables.spans.first?.table), native = table.grid.textView
+        #expect((native.text as NSString).substring(with: native.selectedRange) == "right cell")
+        #expect(editor.nativeSelection == words)
+        #expect(!view.isFirstResponder, "The paper's view would replace the whole table")
+        #expect(native.isFirstResponder == keyboardUp, "Showing a mark never brings up the keyboard")
+        guard keyboardUp else { return }
+        native.insertText("new")
+        coordinator.update(view)
+        #expect(table.cells.map(\.text.string) == ["Name", "Note", "left cell", "new", "lower left", "lower right"])
+    }
+
+    @Test func aRevealedAnchorInTheTextTakesNoKeyboard() throws {
+        let (editor, coordinator, view, window) = try mount()
+        defer { retire(coordinator, view, window) }
+        let source = RelayMarkAnchor.Source.document(id: "note", incarnation: "one", schema: "relaymark-prosemirror", root: "default")
+        editor.setNativeSelection((String(editor.text.characters) as NSString).range(of: "After"))
+        let anchor = try editor.captureAnchor(source: source)
+        editor.setNativeSelection(NSRange(location: 0, length: 0))
+        #expect(try editor.revealAnchor(anchor, source: source).state == .attached)
+        #expect((view.text as NSString).substring(with: view.selectedRange) == "After" && !view.isFirstResponder)
+    }
+
     @Test func nativeTableTypingAndUndoUseTheSharedSession() throws {
         let (editor, coordinator, view, window) = try mount()
         defer { retire(coordinator, view, window) }

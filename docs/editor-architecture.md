@@ -88,8 +88,11 @@ The editor reaches its host only through what the host gives it:
 - **Anchors.** `captureAnchor`, `resolveAnchor` and `revealAnchor` attach a
   host's marks and comments to the live document. The host names the document,
   incarnation, schema and root it negotiated, and stores the anchor with the
-  mark. Reading permission is enough. A `changed` or `detached` anchor never
-  moves the selection; the host shows the mark beside its block instead.
+  mark. Reading permission is enough. Showing an anchor is reading: it brings up
+  no keyboard, and the keyboard is never left in a view that selects more than
+  the anchor, such as the paper's view around a table. A `changed` or `detached`
+  anchor never moves the selection; the host shows the mark beside its block
+  instead.
 - **Services.** `RelayMarkEditorServices` carries the rest. Each service is
   optional; a missing one is a capability the editor does not offer.
   - `RelayMarkImageService`: accepted image types, size limit, and intakes for

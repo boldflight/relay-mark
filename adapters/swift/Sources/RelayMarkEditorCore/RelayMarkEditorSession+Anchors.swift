@@ -54,6 +54,7 @@ extension RelayMarkEditorSession {
     /// Selects what an anchor marks and moves to it, unfolding its section, only
     /// while it is attached. A changed or detached anchor moves nothing: show its
     /// mark beside `blockID`, and offer `suggestion` without applying it.
+    /// Revealing is reading: on iPhone and iPad it never brings up the keyboard.
     @discardableResult
     public func revealAnchor(_ anchor: RelayMarkAnchor, source: RelayMarkAnchor.Source,
                              content: [String: String] = [:]) throws -> RelayMarkAnchor.Resolution {
@@ -61,7 +62,8 @@ extension RelayMarkEditorSession {
         guard resolution.state == .attached else { return resolution }
         guard let range = try paperRange(of: resolution) else { throw AnchorFailure.unavailable }
         setNativeSelection(range)
-        requestFocus(at: .selection)
+        focusRequest = .reveal
+        onFocusRequest?()
         return resolution
     }
 
