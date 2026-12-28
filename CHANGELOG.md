@@ -12,6 +12,10 @@
 - Swift fix: after a tick or typing in the paper, a host's own Undo button changed the document while the paper kept showing the old state. The paper now follows it.
 - Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
 
+## Elixir adapter 0.7.15
+
+- Readable Markdown writes a reference label such as `snake_case` as it reads; on Apple from the next Swift engine. Before, one underscore turned the whole label into `\u` escapes. The stored source and the schema hash do not change.
+
 ## Elixir adapter 0.7.14
 
 - `code` combines with every other mark: bold, italic, struck, linked and agent-written text can hold inline code. Before, importing Markdown dropped the marks around a code span. The editor schema hash changes, so every client updates together, the engine artifact is rebuilt, and hosts restamp stored documents. A TipTap host sets `excludes: 'code'` on its Code mark.

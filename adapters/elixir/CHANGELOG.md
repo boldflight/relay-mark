@@ -1,5 +1,11 @@
 # RelayMark Elixir adapter release notes
 
+## 0.7.15
+
+- `RelayMark.project_document_markdown/1` writes a reference label such as
+  `snake_case` as it reads. Before, one underscore turned the whole label into
+  `\u` escapes. The stored source and the schema hash do not change.
+
 ## 0.7.14
 
 - `RelayMark.import_source/2` keeps the marks around inline code, and

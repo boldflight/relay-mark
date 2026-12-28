@@ -92,12 +92,25 @@ fn code_span(text: &str) -> String {
     format!("{fence}{pad}{text}{pad}{fence}")
 }
 
+/// A reference with its label as it reads. The stored source escapes a whole
+/// label for one `_`, but `_` between letters or digits never opens or closes
+/// emphasis. Any other label the stored source escapes keeps that form.
+fn reference(node: &Value) -> String {
+    static ESCAPED: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let escaped = ESCAPED.get_or_init(|| Regex::new(r#"(?:^|[^\p{L}\p{N}])_|_(?:[^\p{L}\p{N}]|$)|[\r\n\[\]"\\`*<>!]"#).expect("static pattern"));
+    match (node["props"]["entityType"].as_str(), node["id"].as_str(), node["label"].as_str()) {
+        (Some(kind), Some(id), Some(label)) if label == json::js_trim(label) && !escaped.is_match(label) => format!("[[{kind}: {id} | {label}]]"),
+        _ => node["props"]["source"].as_str().unwrap_or("undefined").to_owned(),
+    }
+}
+
 /// One inline node as its written marks and its leaf.
 fn part(node: &Value) -> Result<Part> {
     let atom = |text: &str| Part { marks: Vec::new(), leaf: Leaf::Atom(text.to_owned()), soft: true, next: Vec::new() };
     match node["type"].as_str() {
         Some("hard_break") => return Ok(atom("  \n")),
-        Some("relay.entity_ref" | "relay.tag_ref") => return Ok(atom(node["props"]["source"].as_str().unwrap_or("undefined"))),
+        Some("relay.entity_ref") => return Ok(atom(&reference(node))),
+        Some("relay.tag_ref") => return Ok(atom(node["props"]["source"].as_str().unwrap_or("undefined"))),
         _ => {}
     }
     let (mut marks, mut code, mut cursor) = (Vec::new(), false, node);
