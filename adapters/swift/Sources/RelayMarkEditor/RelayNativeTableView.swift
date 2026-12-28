@@ -30,7 +30,9 @@ final class RelayTableGridView: PlatformTableView {
         textView.owner = self
         textView.delegate = self
         addSubview(textView)
-        storageObserver = NotificationCenter.default.addObserver(forName: NSTextStorage.didProcessEditingNotification,
+        // Before TextKit fixes attributes: afterwards the edited range can include the
+        // cell's separator, as it does for text typed without the cell's paragraph style.
+        storageObserver = NotificationCenter.default.addObserver(forName: NSTextStorage.willProcessEditingNotification,
             object: textView.textStorageValue, queue: nil) { [weak self] notification in
             guard let storage = notification.object as? NSTextStorage else { return }
             let charactersChanged = storage.editedMask.contains(.editedCharacters)

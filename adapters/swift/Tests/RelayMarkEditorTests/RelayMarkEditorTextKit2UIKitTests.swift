@@ -125,14 +125,24 @@ struct RelayMarkEditorTextKit2UIKitTests {
         editor.insertTable()
         try #require(editor.failure == nil)
         coordinator.update(view)
-        // The window's next layout pass, in which TextKit adds the new table's view.
-        view.layoutIfNeeded()
+        // The window's next layout pass, in which TextKit adds the new table's view, and the turn that ends it.
+        window.layoutIfNeeded()
+        RunLoop.main.run(mode: .default, before: .now)
         let table = try #require(view.paper.tables.spans.last?.table)
-        try #require(table.grid.textView.isFirstResponder, "The keyboard is not in the new table")
-        table.grid.textView.insertText("typed")
+        let focused = try #require(firstResponder(in: window), "No text view has the keyboard")
+        try #require(focused === table.grid.textView, "The keyboard is not in the new table")
+        // As the system can, this inserts without asking the delegate first.
+        focused.insertText("typed")
+        #expect(table.grid.nativeSelection == NSRange(location: 5, length: 0))
         coordinator.update(view)
         #expect(view.paper.tables.spans.count == 2 && table.cells.count == 9, "Typing replaced the new table")
-        #expect(table.cells.first?.text.string == "typed")
+        #expect(table.cells.map(\.text.string) == ["typed"] + Array(repeating: "", count: 8))
+        #expect(focused.isFirstResponder && focused.text.hasPrefix("typed\n"))
+    }
+
+    private func firstResponder(in view: UIView) -> UITextView? {
+        if view.isFirstResponder { return view as? UITextView }
+        return view.subviews.lazy.compactMap { firstResponder(in: $0) }.first
     }
 
     @Test(arguments: [0, 1]) func anUpdateLeavesTheCaretBesideATable(after: Int) throws {
