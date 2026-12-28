@@ -1,5 +1,10 @@
 # RelayMark Git and Swift release notes
 
+## Unreleased: typing never replaces a table around the selection
+
+- Swift fix, data loss: the next key could replace a whole table when the selection was in one of its cells but the keyboard was in the paper's own view: after a host set the selection there or asked for focus, inserting a table, an undo, or any update with the caret right beside a table. The paper's view now shows such a selection as a caret, where no key edits, and gives the keyboard to the cell. Only a table the reader selected is replaced by typing, and Delete with the caret before a table selects it first.
+- Swift fix, data loss: Find in a paper on the Mac selects a match inside a table in its cell. Before, it selected the whole table, and the next key after closing Find replaced it.
+
 ## Elixir adapter 0.7.13
 
 - A layout only arranges blocks. `relay.layout` has `columns` (1 to 4, default 1), `style` (plain, lead, steps, cards, highlight; default plain) and an optional `label` for screen readers. Breaking: `mode` is gone (columns say it), and so are the styles hero, story, card, comparison, pricing, cta and editorial. Sections come from headings, never from a layout.

@@ -319,14 +319,23 @@ public struct RelayMarkEditorView: NSViewRepresentable {
             apply(services, to: view)
             editor.update(view)
         }
-        /// The host asked for focus in the paper: the view takes it, with the
-        /// session's selection, once it is in a window.
+        /// The host asked for focus in the paper: the view that holds exactly the
+        /// session's selection takes it, once the paper is in a window. When none
+        /// does, no view keeps the keyboard.
         func takeFocusIfRequested(_ view: CollaborationTextView) {
             guard session.focusRequest != nil, !view.retired, view.editingSession === session, let window = view.window else { return }
             session.focusRequest = nil
             update(view)
-            window.makeFirstResponder(view)
-            view.scrollRangeToVisible(view.viewSelection)
+            switch view.selectionHolder {
+            case .paper:
+                window.makeFirstResponder(view)
+                view.scrollRangeToVisible(view.viewSelection)
+            case .table(let grid):
+                view.moveKeyboard(to: grid)
+            case .none(let nearest):
+                view.releaseKeyboard()
+                view.scrollRangeToVisible(nearest)
+            }
         }
         private func apply(_ services: RelayMarkEditorServices, to view: CollaborationTextView) {
             view.editorLayout = services.layout
@@ -512,6 +521,12 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     }
     var hasMarkedInput: Bool { hasMarkedText() }
     var viewSelection: NSRange { selectedRange() }
+    var hasKeyboard: Bool { window?.firstResponder === self }
+    func releaseKeyboard() {
+        guard let window, let responder = window.firstResponder, responder === self || paper.tables.spans.contains(where: {
+            $0.table.isGridLoaded && responder === $0.table.grid.textView }) else { return }
+        window.makeFirstResponder(nil)
+    }
     func showSelection(_ range: NSRange) {
         setSelectedRange(range)
         if editorLayout == .viewport || window?.firstResponder === self { scrollRangeToVisible(range) }
@@ -1378,14 +1393,23 @@ public struct RelayMarkEditorView: UIViewRepresentable {
             apply(services, to: view)
             editor.update(view)
         }
-        /// The host asked for focus in the paper: the view takes it, with the
-        /// session's selection, once it is in a window.
+        /// The host asked for focus in the paper: the view that holds exactly the
+        /// session's selection takes it, once the paper is in a window. When none
+        /// does, no view keeps the keyboard.
         func takeFocusIfRequested(_ view: CollaborationTextView) {
             guard session.focusRequest != nil, !view.retired, view.editingSession === session, view.window != nil else { return }
             session.focusRequest = nil
             update(view)
-            view.becomeFirstResponder()
-            view.scrollRangeToVisible(view.viewSelection)
+            switch view.selectionHolder {
+            case .paper:
+                view.becomeFirstResponder()
+                view.scrollRangeToVisible(view.viewSelection)
+            case .table(let grid):
+                view.moveKeyboard(to: grid)
+            case .none(let nearest):
+                view.releaseKeyboard()
+                view.scrollRangeToVisible(nearest)
+            }
         }
         private func apply(_ services: RelayMarkEditorServices, to view: CollaborationTextView) {
             view.editorLayout = services.layout
@@ -1565,6 +1589,11 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
     }
     var hasMarkedInput: Bool { markedTextRange != nil }
     var viewSelection: NSRange { selectedRange }
+    var hasKeyboard: Bool { isFirstResponder }
+    func releaseKeyboard() {
+        resignFirstResponder()
+        for span in paper.tables.spans where span.table.isGridLoaded { span.table.grid.textView.resignFirstResponder() }
+    }
     func showSelection(_ range: NSRange) {
         selectedRange = range
         if editorLayout == .viewport || isFirstResponder { scrollRangeToVisible(range) }

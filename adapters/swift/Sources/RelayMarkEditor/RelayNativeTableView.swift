@@ -137,6 +137,8 @@ final class RelayNativeTableTextView: NSTextView {
         get { selectedRange() }
         set { setSelectedRange(newValue) }
     }
+    func takeKeyboard() -> Bool { window?.makeFirstResponder(self) ?? false }
+    func scrollSelectionToVisible() { scrollRangeToVisible(nativeSelection) }
     var hasMarkedInput: Bool { hasMarkedText() }
 
     init() {
@@ -245,6 +247,7 @@ final class RelayNativeTableTextView: UITextView {
         get { selectedRange }
         set { selectedRange = newValue }
     }
+    func takeKeyboard() -> Bool { becomeFirstResponder() }
     var hasMarkedInput: Bool { markedTextRange != nil }
 
     init() {
@@ -266,6 +269,12 @@ final class RelayNativeTableTextView: UITextView {
     func nativeSize(at width: CGFloat) -> CGSize {
         let fitted = sizeThatFits(CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
         return CGSize(width: width, height: fitted.height)
+    }
+
+    /// As the paper's own view does, by UIKit's caret rectangle.
+    func scrollSelectionToVisible() {
+        guard let end = selectedTextRange?.end else { return }
+        scrollRectToVisible(caretRect(for: end), animated: false)
     }
 
     override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {

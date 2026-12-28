@@ -22,20 +22,24 @@ final class RelayPaperFinder: NSObject, @preconcurrency NSTextFinderClient {
     var isEditable: Bool { false }
     var string: String { view?.paperString ?? "" }
 
-    /// The native selection mapped to canonical paper offsets.
-    var firstSelectedRange: NSRange { view?.paperSelection ?? NSRange(location: 0, length: 0) }
+    /// The selection in paper offsets, in a table's cell too.
+    var firstSelectedRange: NSRange { view?.editingSession?.nativeSelection ?? view?.paperSelection ?? NSRange(location: 0, length: 0) }
     var selectedRanges: [NSValue] {
         get { [NSValue(range: firstSelectedRange)] }
         set {
             guard let view, let range = newValue.first?.rangeValue else { return }
-            if let shown = view.paper.tables.view(range) {
+            if let index = view.paper.tables.table(containing: range) {
+                // Never the whole table: once Find closes, the next key would replace it.
+                view.editingSession?.setNativeSelection(range)
+                view.onSessionEdit?()
+                view.moveKeyboard(to: view.paper.tables.spans[index].table.grid)
+            } else if let shown = view.paper.tables.view(range) {
                 view.window?.makeFirstResponder(view)
                 view.setSelectedRange(shown)
-            } else if let span = view.paper.tables.spans.first(where: {
-                NSIntersectionRange($0.table.canonicalRange, range).length > 0
-            }) {
-                view.window?.makeFirstResponder(view)
-                view.setSelectedRange(NSRange(location: span.view, length: 1))
+            } else {
+                // Text that starts or ends inside a table: no view can select it.
+                view.releaseKeyboard()
+                scrollRangeToVisible(range)
             }
         }
     }
