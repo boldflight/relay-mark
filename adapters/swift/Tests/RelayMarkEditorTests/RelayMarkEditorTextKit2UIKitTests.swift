@@ -105,6 +105,25 @@ struct RelayMarkEditorTextKit2UIKitTests {
         #expect(table.cells.map(\.text.string) == ["Name", "Note", "left cell", "new", "lower left", "lower right"])
     }
 
+    @Test(arguments: [false, true]) func aTableInsertedFromThePaperTakesTypingInItsFirstCell(inEmptyParagraph: Bool) throws {
+        let (editor, coordinator, view, window) = try mount()
+        defer { retire(coordinator, view, window) }
+        try #require(view.becomeFirstResponder())
+        view.selectedRange = (view.text as NSString).range(of: "After")
+        if inEmptyParagraph { view.deleteBackward() }
+        editor.insertTable()
+        try #require(editor.failure == nil)
+        coordinator.update(view)
+        // The window's next layout pass, in which TextKit adds the new table's view.
+        view.layoutIfNeeded()
+        let table = try #require(view.paper.tables.spans.last?.table)
+        try #require(table.grid.textView.isFirstResponder, "The keyboard is not in the new table")
+        table.grid.textView.insertText("typed")
+        coordinator.update(view)
+        #expect(view.paper.tables.spans.count == 2 && table.cells.count == 9, "Typing replaced the new table")
+        #expect(table.cells.first?.text.string == "typed")
+    }
+
     @Test(arguments: [0, 1]) func anUpdateLeavesTheCaretBesideATable(after: Int) throws {
         let (editor, coordinator, view, window) = try mount()
         defer { retire(coordinator, view, window) }

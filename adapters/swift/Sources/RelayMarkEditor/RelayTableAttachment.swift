@@ -41,6 +41,8 @@ final class RelayTableAttachment: NSTextAttachment {
         return grid
     }
     var isGridLoaded: Bool { loadedGrid != nil }
+    /// Not yet shown by an update, so the reader cannot have put the caret beside it.
+    var isNew = true
 
     init(identity: Int, start: Int, cells: [RelayTableCellModel]) {
         self.identity = identity; self.start = start; self.cells = cells

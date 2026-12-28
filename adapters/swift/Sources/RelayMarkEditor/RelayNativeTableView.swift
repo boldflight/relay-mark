@@ -92,6 +92,8 @@ final class RelayTableGridView: PlatformTableView {
         updating = false
     }
 
+    func shows(paper: NSRange) -> Bool { projection.nativeRange(forPaper: paper) == nativeSelection }
+
     func cellsReplaced(_ old: Range<Int>, count: Int) { refresh() }
 
     @discardableResult func layout(width: CGFloat) -> CGSize {
@@ -138,6 +140,14 @@ final class RelayNativeTableTextView: NSTextView {
         set { setSelectedRange(newValue) }
     }
     func takeKeyboard() -> Bool { window?.makeFirstResponder(self) ?? false }
+    /// Runs once, when the view is next in a window.
+    var onEnteringWindow: (() -> Void)?
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, let entered = onEnteringWindow else { return }
+        onEnteringWindow = nil
+        entered()
+    }
     func scrollSelectionToVisible() { scrollRangeToVisible(nativeSelection) }
     var hasMarkedInput: Bool { hasMarkedText() }
 
@@ -248,6 +258,14 @@ final class RelayNativeTableTextView: UITextView {
         set { selectedRange = newValue }
     }
     func takeKeyboard() -> Bool { becomeFirstResponder() }
+    /// Runs once, when the view is next in a window.
+    var onEnteringWindow: (() -> Void)?
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, let entered = onEnteringWindow else { return }
+        onEnteringWindow = nil
+        entered()
+    }
     var hasMarkedInput: Bool { markedTextRange != nil }
 
     init() {
