@@ -222,6 +222,14 @@ fn check_collaboration_fixture(name: &str) {
                 same(&ok(rm::document_to_prosemirror(&ast))["content"][0]["content"], &case["content"], &label);
                 assert_eq!(text(rm::project_markdown(&ast)).trim_end(), case["markdown"], "{label}");
             }
+            for case in f["reference_cells"].as_array().into_iter().flatten() {
+                let label = format!("{name}: {}", case["name"]);
+                let ast = read(case["markdown"].as_str().unwrap_or_default());
+                let at = |index: usize| case["cell"][index].as_u64().expect("cell") as usize;
+                let table = &ok(rm::document_to_prosemirror(&ast))["content"][0];
+                same(&table["content"][at(0)]["content"][at(1)]["content"][0]["content"], &case["content"], &label);
+                assert_eq!(text(rm::project_markdown(&ast)).trim_end(), case["markdown"], "{label}");
+            }
             // Two chips in one emphasized line, where a stray delimiter would find a partner.
             let labels = &f["reference_labels"];
             let list = |key: &str| labels[key].as_array().expect("labels").iter().map(|l| l.as_str().expect("label").to_owned()).collect::<Vec<_>>();

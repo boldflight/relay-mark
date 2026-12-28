@@ -8,7 +8,7 @@ defmodule RelayMark.MarkdownMarkRunsTest do
 
   # Bug caught: an agent reads a note and writes it back; a bold phrase with
   # code or a reference in it returns with moved, then literal, asterisks.
-  for %{"name" => name, "markdown" => markdown} <- @fixture["cases"] do
+  for %{"name" => name, "markdown" => markdown} <- @fixture["cases"] ++ @fixture["reference_cells"] do
     test "a body read and written back twice is unchanged: #{name}" do
       markdown = unquote(markdown) <> "\n"
 

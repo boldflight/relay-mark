@@ -480,6 +480,30 @@ fn comrak_options() -> Options<'static> {
     options
 }
 
+/// A table row takes the backslash off each `\|` before a cell's inlines are
+/// read, and comrak positions those inlines as if it had never been in the
+/// line. Count it again, so that a position names the source it came from.
+fn fix_cell_positions<'a>(root: &'a AstNode<'a>, lines: &Lines<'_>) {
+    for cell in root.descendants().filter(|n| matches!(value_of(n), NodeValue::TableCell)) {
+        let first = cell.data.borrow().sourcepos.start.column;
+        // The column comrak gives each unescaped `|`.
+        let bars: Vec<usize> = lines.slice(cell).unwrap_or_default().match_indices("\\|").enumerate().map(|(count, (at, _))| first + at - count).collect();
+        if bars.is_empty() {
+            continue;
+        }
+        for node in cell.descendants().skip(1) {
+            let sourcepos = &mut node.data.borrow_mut().sourcepos;
+            for point in [&mut sourcepos.start, &mut sourcepos.end] {
+                point.column += bars.iter().filter(|bar| **bar <= point.column).count();
+            }
+        }
+    }
+}
+
+fn in_table_cell<'a>(node: &'a AstNode<'a>) -> bool {
+    node.ancestors().any(|a| matches!(value_of(a), NodeValue::TableCell))
+}
+
 /// comrak 0.56 positions a wiki link that spans lines as if it were one
 /// line, and every later inline of its paragraph after it. Correct them
 /// from the source: the link ends at the first `]]` after its start.
@@ -581,6 +605,7 @@ fn markdown_blocks(source: &str, namespace: &str, prefix: &[String]) -> Result<V
         let arena = Arena::new();
         let root = comrak::parse_document(&arena, &source, &comrak_options());
         let lines = Lines::new(&source);
+        fix_cell_positions(root, &lines);
         fix_wikilink_positions(root, &lines);
         let repairs = if pass < PASSES { repairs(root, &lines) } else { Vec::new() };
         if repairs.is_empty() {
@@ -1101,7 +1126,7 @@ impl Converter<'_> {
                 NodeValue::Link(link) => {
                     let href = mdurl::normalize_link(&link.url);
                     // An autolink's text is markdown-it's readable form of its raw destination.
-                    let raw = self.lines.slice(node).unwrap_or_default();
+                    let raw = self.inline_source(node);
                     let autolink = raw.strip_prefix('<').and_then(|r| r.strip_suffix('>')).map(mdurl::normalize_link_text);
                     let label = |marks: &[Value]| -> Result<Vec<Run>> {
                         match &autolink {
@@ -1144,10 +1169,17 @@ impl Converter<'_> {
                         push_text(&mut runs, &format!("![{alt}]({src}{title})"), marks, false, Some((pos.end.line, pos.end.column)));
                     }
                 }
-                NodeValue::WikiLink(_) => {
-                    let raw = self.raw_inline(node).unwrap_or_else(|| self.lines.slice(node).unwrap_or_default().to_owned());
-                    match import_atom_source(&raw) {
-                        Some(atom) => runs.push(Run::Atom(atom)),
+                NodeValue::WikiLink(link) => {
+                    let raw = self.raw_inline(node).unwrap_or_else(|| self.inline_source(node));
+                    // comrak takes a `!` before the link as part of it; here it is text.
+                    let embedded = raw.strip_prefix('!').filter(|_| link.embed);
+                    match import_atom_source(embedded.unwrap_or(&raw)) {
+                        Some(atom) => {
+                            if embedded.is_some() {
+                                push_text(&mut runs, "!", marks, false, None);
+                            }
+                            runs.push(Run::Atom(atom));
+                        }
                         None => push_text(&mut runs, &raw, marks, false, None),
                     }
                 }
@@ -1159,6 +1191,13 @@ impl Converter<'_> {
 }
 
 impl Converter<'_> {
+    /// The source of an inline on one line, as the inline rules read it: a
+    /// table cell's without the backslash of each `\|`.
+    fn inline_source<'a>(&self, node: &'a AstNode<'a>) -> String {
+        let raw = self.lines.slice(node).unwrap_or_default();
+        if in_table_cell(node) { raw.replace("\\|", "|") } else { raw.to_owned() }
+    }
+
     /// The source of an inline that spans lines, as markdown-it reads it:
     /// container prefixes removed but any further indentation of the later
     /// lines kept (comrak drops that indentation).
@@ -1196,6 +1235,8 @@ impl Converter<'_> {
             return unknown();
         };
         let source = self.lines.source.as_bytes();
+        // The row, not the inline rules, takes the backslash off a cell's `\|`.
+        let cell = in_table_cell(node);
         // comrak starts a text node that begins with an escaped character
         // after its backslash.
         let mut j = if start > 0 && source[start - 1] == b'\\' && text.as_bytes().first().is_some_and(u8::is_ascii_punctuation) { start - 1 } else { start };
@@ -1234,7 +1275,7 @@ impl Converter<'_> {
                 push(&mut out, piece, true);
                 j += length;
             } else if source.get(j) == Some(&b'\\') && source.get(j + 1) == piece.as_bytes().first() && c.is_ascii_punctuation() {
-                push(&mut out, piece, false);
+                push(&mut out, piece, cell && c == '|');
                 j += 2;
             } else if j >= end || source.get(j) != Some(&b'&') {
                 // A named reference that decodes to more than one character,
@@ -1295,7 +1336,11 @@ impl Converter<'_> {
         let start = first.data.borrow().sourcepos.start;
         let end = last.data.borrow().sourcepos.end;
         match (self.lines.offset(start.line, start.column), self.lines.offset(end.line, end.column)) {
-            (Some(from), Some(to)) if from <= to => self.lines.source.get(from..=to).map_or_else(|| alt_text(node), str::to_owned),
+            (Some(from), Some(to)) if from <= to => self
+                .lines
+                .source
+                .get(from..=to)
+                .map_or_else(|| alt_text(node), |raw| if in_table_cell(node) { raw.replace("\\|", "|") } else { raw.to_owned() }),
             _ => alt_text(node),
         }
     }
