@@ -69,7 +69,7 @@ const cases = [
   editCase("Delete part", [(_, text) => text.delete(14, 2)], [[p1, "Please call Ja today."], plan], changed(p1, 12, 14)),
   editCase("Delete all", [(_, text) => text.delete(12, 4)], [[p1, "Please call  today."], plan], detached("text_missing", p1)),
   editCase("Replace all: new words in the same place are not the marked ones", [(_, text) => { text.delete(12, 4); text.insert(12, "June"); }], [[p1, "Please call June today."], plan], detached("text_missing", p1)),
-  editCase("Format only", [(_, text) => text.format(12, 4, { bold: true })], [[p1, "Please call Jane today."], plan], attached("position", p1, 12, 16)),
+  editCase("Format only", [(_, text) => text.format(12, 4, { bold: {} })], [[p1, "Please call Jane today."], plan], attached("position", p1, 12, 16)),
   editCase("Two people edit around the mark at once", [(_, text) => text.insert(0, "Hi. "), (_, text) => text.insert(16, " Doe")], [[p1, "Hi. Please call Jane Doe today."], plan], attached("position", p1, 16, 20)),
   editCase("One person edits inside while another deletes the words", [(_, text) => text.insert(14, "-"), (_, text) => text.delete(12, 4)], [[p1, "Please call - today."], plan], changed(p1, 12, 13)),
   editCase("Move the block: the editor deletes it and inserts it again with its identity", [(root) => { root.delete(0, 1); root.insert(1, [paragraph(p1, "Please call Jane today.")]); }], [plan, [p1, "Please call Jane today."]], attached("block", p1, 12, 16)),
