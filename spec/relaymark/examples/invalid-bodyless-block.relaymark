@@ -1,0 +1,13 @@
+@SourceBundle(id: "weather", title: "Forecast") {
+  @UrlRef(url: "https://example.org/forecast", label: "Forecast")
+  @UrlRef(
+    url: "https://example.org/radar",
+    label: "Radar"
+  )
+}
+
+@Callout(tone: "neutral")
+
+{
+  A brace on its own line opens the body.
+}

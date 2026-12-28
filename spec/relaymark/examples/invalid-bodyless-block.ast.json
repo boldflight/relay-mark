@@ -1,0 +1,59 @@
+{
+  "type": "relaymark.document",
+  "frontmatter": {},
+  "blocks": [
+    {
+      "id": "b1",
+      "type": "relay.source_bundle",
+      "props": {
+        "id": "weather",
+        "title": "Forecast",
+        "scope": "private"
+      },
+      "content": [
+        {
+          "id": "b2",
+          "type": "relay.url_ref",
+          "props": {
+            "url": "https://example.org/forecast",
+            "label": "Forecast",
+            "scope": "private"
+          },
+          "content": []
+        },
+        {
+          "id": "b3",
+          "type": "relay.url_ref",
+          "props": {
+            "url": "https://example.org/radar",
+            "label": "Radar",
+            "scope": "private"
+          },
+          "content": []
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "type": "relay.callout",
+      "props": {
+        "tone": "neutral",
+        "emphasis": "soft"
+      },
+      "content": [
+        {
+          "id": "b5",
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "A brace on its own line opens the body."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "annotations": [],
+  "resources": []
+}

@@ -15,6 +15,11 @@
 - Swift fix (iPhone and iPad): once a keyboard had been up anywhere in the app, unfolding, turning or resizing it scrolled a `RelayMarkReadingView` that had been tapped to its selection, or to the start of the text without one. It now keeps its place.
 - Swift fix: a chip in a line, such as a tag, has the same size on every screen and before and after a resize. It could change by a fraction of a point.
 
+## Unreleased: the source compiler
+
+- Fix: a block without a body, such as a lone `@UrlRef(...)`, no longer takes the next block's lines as its own. It keeps its attributes and is reported at its line. A `{` on a line of its own still opens the body.
+- `relaymark compile` prints the problems to stderr when it exits 1.
+
 ## Unreleased: marks around inline code
 
 - Readable Markdown writes a reference label as it reads; on Apple from the next Swift engine. Before, one underscore, asterisk, quote, angle bracket or exclamation mark turned the whole label into `\u` escapes. A label keeps the escapes when it has a square bracket, backslash, backtick, bar or line break, starts with a quote, has outer spaces or is longer than 333 UTF-16 units. The stored source and the schema hash do not change.

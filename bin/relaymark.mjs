@@ -30,7 +30,15 @@ if (command === "compile") {
   const result = compileRelayMark(source);
   const output = args.includes("--manifest") ? result.manifest : result.document;
   console.log(JSON.stringify(output, null, 2));
-  process.exit(result.diagnostics.some((diagnostic) => diagnostic.level === "critical") ? 1 : 0);
+  const failed = result.diagnostics.some((diagnostic) => diagnostic.level === "critical");
+
+  if (failed) {
+    for (const { level, code, message, location } of result.diagnostics) {
+      console.error(`${file}${location ? `:${location.line}:${location.column}` : ""}: ${level} ${code}: ${message}`);
+    }
+  }
+
+  process.exit(failed ? 1 : 0);
 }
 
 if (command === "conformance") {

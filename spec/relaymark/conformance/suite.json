@@ -144,6 +144,12 @@
       ]
     },
     {
+      "id": "invalid-bodyless-block",
+      "source": "../examples/invalid-bodyless-block.relaymark",
+      "expected_ast": "../examples/invalid-bodyless-block.ast.json",
+      "expected_diagnostics": "../examples/invalid-bodyless-block.diagnostics.json"
+    },
+    {
       "id": "invalid-identity-collisions",
       "source": "../examples/invalid-identity-collisions.relaymark",
       "expected_ast": "../examples/invalid-identity-collisions.ast.json",

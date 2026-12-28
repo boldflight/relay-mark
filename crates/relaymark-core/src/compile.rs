@@ -135,7 +135,15 @@ fn parse_blocks(lines: &[&str], start: usize, state: &mut State, stop_on_close: 
     (blocks, index)
 }
 
-fn has_body_open(header: &str) -> bool {
+/// How far a directive's header has come.
+#[derive(PartialEq)]
+enum HeaderEnd {
+    Body,
+    Finished,
+    Unfinished,
+}
+
+fn header_end(header: &str) -> HeaderEnd {
     let (mut parentheses, mut quote, mut escape) = (0i64, false, false);
     for c in header.chars() {
         if escape {
@@ -156,25 +164,32 @@ fn has_body_open(header: &str) -> bool {
         match c {
             '(' => parentheses += 1,
             ')' => parentheses -= 1,
-            '{' if parentheses == 0 => return true,
+            '{' if parentheses == 0 => return HeaderEnd::Body,
             _ => {}
         }
     }
-    false
+    if quote || parentheses > 0 { HeaderEnd::Unfinished } else { HeaderEnd::Finished }
 }
 
 fn parse_directive(lines: &[&str], start: usize, state: &mut State) -> (Parsed, usize) {
     let mut header_lines = Vec::new();
-    let mut index = start;
+    let (mut index, mut bodyless) = (start, false);
     while index < lines.len() {
         header_lines.push(json::js_trim(lines[index]));
-        if has_body_open(&header_lines.join(" ")) {
+        let end = header_end(&header_lines.join(" "));
+        if end == HeaderEnd::Body {
+            break;
+        }
+        // Only a brace may follow a finished header; any other line is the next block's.
+        let next = || lines[index + 1..].iter().map(|line| json::js_trim(line)).find(|line| !line.is_empty());
+        if end == HeaderEnd::Finished && !next().is_some_and(|line| line.starts_with('{')) {
+            bodyless = true;
             break;
         }
         index += 1;
     }
     let header = header_lines.join(" ");
-    let Some(found) = js_regex!(r"^@([A-Z][A-Za-z0-9]*)(?:\((.*)\))?\s*\{\s*$").captures(&header) else {
+    let Some(found) = js_regex!(r"^@([A-Z][A-Za-z0-9]*)(?:\((.*)\))?\s*\{?\s*$").captures(&header) else {
         state.diagnostics.push(critical("relaymark.syntax.invalid_directive", &format!("Invalid directive header '{header}'."), start + 1));
         return (Parsed::Invalid, index + 1);
     };
@@ -185,7 +200,10 @@ fn parse_directive(lines: &[&str], start: usize, state: &mut State) -> (Parsed, 
             Map::new()
         }
     };
-    let (children, next) = parse_blocks(lines, index + 1, state, true);
+    if bodyless {
+        state.diagnostics.push(critical("relaymark.syntax.invalid_directive", &format!("Directive '{}' has no body.", &found[1]), start + 1));
+    }
+    let (children, next) = if bodyless { (Vec::new(), index + 1) } else { parse_blocks(lines, index + 1, state, true) };
     let raw: String = state.raw_lines.get(start..next.min(state.raw_lines.len())).map(|l| l.concat()).unwrap_or_default();
     let source = js_regex!(r"(?:\r\n|\r|\n)$").replace(&raw, "").into_owned();
     (Parsed::Directive { name: found[1].to_owned(), attrs, children, source, line: start + 1 }, next)

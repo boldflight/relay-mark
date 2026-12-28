@@ -1,0 +1,20 @@
+[
+  {
+    "level": "critical",
+    "code": "relaymark.syntax.invalid_directive",
+    "message": "Directive 'UrlRef' has no body.",
+    "location": {
+      "line": 2,
+      "column": 1
+    }
+  },
+  {
+    "level": "critical",
+    "code": "relaymark.syntax.invalid_directive",
+    "message": "Directive 'UrlRef' has no body.",
+    "location": {
+      "line": 3,
+      "column": 1
+    }
+  }
+]

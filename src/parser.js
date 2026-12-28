@@ -118,11 +118,19 @@ function parseBlocks(lines, start, state, stopOnClose) {
 function parseDirective(lines, start, state) {
   const headerLines = [];
   let index = start;
+  let bodyless = false;
 
   while (index < lines.length) {
     headerLines.push(lines[index].trim());
+    const end = directiveHeaderEnd(headerLines.join(" "));
 
-    if (hasDirectiveBodyOpen(headerLines.join(" "))) {
+    if (end === "body") {
+      break;
+    }
+
+    // Only a brace may follow a finished header; any other line is the next block's.
+    if (end === "finished" && !lines.slice(index + 1).find((line) => line.trim())?.trim().startsWith("{")) {
+      bodyless = true;
       break;
     }
 
@@ -130,7 +138,7 @@ function parseDirective(lines, start, state) {
   }
 
   const header = headerLines.join(" ");
-  const match = header.match(/^@([A-Z][A-Za-z0-9]*)(?:\((.*)\))?\s*\{\s*$/);
+  const match = header.match(/^@([A-Z][A-Za-z0-9]*)(?:\((.*)\))?\s*\{?\s*$/);
 
   if (!match) {
     state.diagnostics.push(critical("relaymark.syntax.invalid_directive", `Invalid directive header '${header}'.`, start + 1));
@@ -154,7 +162,11 @@ function parseDirective(lines, start, state) {
     state.diagnostics.push(critical("relaymark.syntax.invalid_attributes", error.message, start + 1));
   }
 
-  const childResult = parseBlocks(lines, index + 1, state, true);
+  if (bodyless) {
+    state.diagnostics.push(critical("relaymark.syntax.invalid_directive", `Directive '${match[1]}' has no body.`, start + 1));
+  }
+
+  const childResult = bodyless ? { blocks: [], index: index + 1 } : parseBlocks(lines, index + 1, state, true);
 
   return {
     block: {
@@ -169,7 +181,8 @@ function parseDirective(lines, start, state) {
   };
 }
 
-function hasDirectiveBodyOpen(header) {
+/** How far a header has come: its "body" opened, "finished" without one, or "unfinished". */
+function directiveHeaderEnd(header) {
   let parentheses = 0;
   let quote = false;
   let escape = false;
@@ -193,10 +206,10 @@ function hasDirectiveBodyOpen(header) {
     if (quote) continue;
     if (char === "(") parentheses += 1;
     if (char === ")") parentheses -= 1;
-    if (char === "{" && parentheses === 0) return true;
+    if (char === "{" && parentheses === 0) return "body";
   }
 
-  return false;
+  return quote || parentheses > 0 ? "unfinished" : "finished";
 }
 
 function stripQuotes(value) {

@@ -103,6 +103,9 @@ spec/relaymark/
     invalid-agent-answer-scripture-evidence.diagnostics.json
     invalid-agent-answer-manifest-action.manifest.json
     invalid-agent-answer-manifest-action.diagnostics.json
+    invalid-bodyless-block.relaymark
+    invalid-bodyless-block.ast.json
+    invalid-bodyless-block.diagnostics.json
     invalid-identity-collisions.relaymark
     invalid-identity-collisions.ast.json
     invalid-identity-collisions.diagnostics.json
