@@ -991,6 +991,54 @@ public final class RelayMarkNativeDocument {
         }
     }
 
+    /// The Yjs range of the words from `start` up to `end`, as the anchor
+    /// contract makes it: the start holds to the first word's first unit with
+    /// association 0 and the end to the last unit with -1, so text typed at
+    /// either edge stays outside. Both points touch the words they bound, as
+    /// `RelayMarkAnchor.capture` returns them.
+    public func anchorRange(from start: RelayMarkAnchor.Point, to end: RelayMarkAnchor.Point) throws -> RelayMarkRelativeRange {
+        try document.transactSync { transaction in
+            let blocks = try self.identifiedBlocks(in: transaction)
+            func holder(of unit: Int, in blockID: String) throws -> (node: YXmlNode, index: Int) {
+                guard unit >= 0, let block = blocks.first(where: { $0.id == blockID })?.node else { throw Failure.invalidAnchor }
+                var base = 0
+                for (index, child) in block.children(in: transaction).enumerated() {
+                    let text = child.kind(in: transaction) == "text"
+                    let length = text ? Int(child.length(in: transaction)) : 1
+                    if unit < base + length { return text ? (child, unit - base) : (block, index) }
+                    base += length
+                }
+                throw Failure.invalidAnchor
+            }
+            let first = try holder(of: start.offset, in: start.blockID)
+            let last = try holder(of: end.offset - 1, in: end.blockID)
+            return try RelayMarkRelativeRange(
+                anchor: first.node.relativePosition(at: UInt32(first.index), association: 0, in: transaction),
+                head: last.node.relativePosition(at: UInt32(last.index + 1), association: -1, in: transaction))
+        }
+    }
+
+    /// Every identified block's id and live path, in reading order.
+    package func identifiedBlockPaths() throws -> [(id: String, path: [Int])] {
+        try document.transactSync { transaction in
+            try self.identifiedBlocks(in: transaction).map { (id: $0.id, path: $0.path) }
+        }
+    }
+
+    private func identifiedBlocks(in transaction: YrsTransaction) throws -> [(id: String, path: [Int], node: YXmlNode)] {
+        var blocks: [(id: String, path: [Int], node: YXmlNode)] = []
+        func visit(_ node: YXmlNode, _ path: [Int]) throws {
+            for (index, child) in node.children(in: transaction).enumerated() where child.kind(in: transaction) != "text" {
+                if let id = try child.attributes(in: transaction)["relaymarkId"] as? String {
+                    blocks.append((id: id, path: path + [index], node: child))
+                }
+                try visit(child, path + [index])
+            }
+        }
+        try visit(root, [])
+        return blocks
+    }
+
     private func path(to target: YXmlNode, from node: YXmlNode) -> [Int]? {
         document.transactSync { transaction in self.livePath(of: target, in: transaction) }
     }

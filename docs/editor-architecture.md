@@ -85,6 +85,11 @@ The editor reaches its host only through what the host gives it:
   required: an editor that silently dropped edits would be worse than none.
 - **Peers.** The host hands each remote update to `applyRemoteUpdate`, and
   reads `selectionAnchors` and `refreshPresence` for awareness.
+- **Anchors.** `captureAnchor`, `resolveAnchor` and `revealAnchor` attach a
+  host's marks and comments to the live document. The host names the document,
+  incarnation, schema and root it negotiated, and stores the anchor with the
+  mark. Reading permission is enough. A `changed` or `detached` anchor never
+  moves the selection; the host shows the mark beside its block instead.
 - **Services.** `RelayMarkEditorServices` carries the rest. Each service is
   optional; a missing one is a capability the editor does not offer.
   - `RelayMarkImageService`: accepted image types, size limit, and intakes for
