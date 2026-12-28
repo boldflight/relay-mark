@@ -90,7 +90,8 @@ The editor reaches its host only through what the host gives it:
   incarnation, schema and root it negotiated, and stores the anchor with the
   mark. Reading permission is enough. Showing an anchor is reading: it brings up
   no keyboard, and the keyboard is never left in a view that selects more than
-  the anchor, such as the paper's view around a table. A `changed` or `detached`
+  the anchor, such as the paper's view around a table, or on an image or a
+  control the next key would replace. A `changed` or `detached`
   anchor never moves the selection; the host shows the mark beside its block
   instead.
 - **Services.** `RelayMarkEditorServices` carries the rest. Each service is

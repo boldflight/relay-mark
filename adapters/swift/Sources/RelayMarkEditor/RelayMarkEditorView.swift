@@ -324,17 +324,18 @@ public struct RelayMarkEditorView: NSViewRepresentable {
         /// view that holds exactly the session's selection does so, once the
         /// paper is in a window. When none does, no view keeps the keyboard.
         func takeFocusIfRequested(_ view: CollaborationTextView) {
-            guard session.focusRequest != nil, !view.retired, view.editingSession === session, let window = view.window else { return }
+            guard let request = session.focusRequest, !view.retired, view.editingSession === session, let window = view.window else { return }
             session.focusRequest = nil
             update(view)
+            // Showing a mark on an image or a control leaves no key that replaces it.
+            let takesFocus = request == .focus || !view.selectsOneObject
+            if !takesFocus { view.releaseKeyboard() }
             switch view.selectionHolder {
             case .paper:
-                window.makeFirstResponder(view)
+                if takesFocus { window.makeFirstResponder(view) }
                 view.scrollRangeToVisible(view.viewSelection)
             case .table(let grid):
-                view.scrollRangeToVisible(view.viewSelection)
-                guard view.showSelection(in: grid), window.makeFirstResponder(grid.textView) else { view.releaseKeyboard(); return }
-                grid.textView.scrollRangeToVisible(grid.nativeSelection)
+                view.showSelection(in: grid, takingKeyboard: takesFocus)
             case .none(let nearest):
                 view.releaseKeyboard()
                 view.scrollRangeToVisible(nearest)
@@ -526,6 +527,7 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     }
     var hasMarkedInput: Bool { hasMarkedText() }
     var viewSelection: NSRange { selectedRange() }
+    var hasKeyboard: Bool { window?.firstResponder === self }
     func releaseKeyboard() {
         guard let window, let responder = window.firstResponder, responder === self || paper.tables.spans.contains(where: {
             $0.table.isGridLoaded && responder === $0.table.grid.textView }) else { return }
@@ -1431,18 +1433,19 @@ public struct RelayMarkEditorView: UIViewRepresentable {
         func takeFocusIfRequested(_ view: CollaborationTextView) {
             guard let request = session.focusRequest, !view.retired, view.editingSession === session, view.window != nil else { return }
             session.focusRequest = nil
+            let hadKeyboard = view.holdsKeyboard
             update(view)
             // Without a keyboard to bring up, focus only shows the selection. With
             // one already up, it moves along, so keys never reach another selection.
-            let takesFocus = request == .focus || !session.isEditable || view.holdsKeyboard
+            // Showing a mark on an image or a control leaves no key that replaces it.
+            let takesFocus = request == .focus || (!session.isEditable || hadKeyboard) && !view.selectsOneObject
+            if !takesFocus { view.releaseKeyboard() }
             switch view.selectionHolder {
             case .paper:
                 if takesFocus { view.becomeFirstResponder() }
                 view.scrollRangeToVisible(view.viewSelection)
             case .table(let grid):
-                view.scrollRangeToVisible(view.viewSelection)
-                guard view.showSelection(in: grid), !takesFocus || grid.textView.becomeFirstResponder() else { view.releaseKeyboard(); return }
-                grid.textView.scrollSelectionToVisible()
+                view.showSelection(in: grid, takingKeyboard: takesFocus)
             case .none(let nearest):
                 view.releaseKeyboard()
                 view.scrollRangeToVisible(nearest)
@@ -1628,6 +1631,7 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
     }
     var hasMarkedInput: Bool { markedTextRange != nil }
     var viewSelection: NSRange { selectedRange }
+    var hasKeyboard: Bool { isFirstResponder }
     var holdsKeyboard: Bool {
         isFirstResponder || paper.tables.spans.contains { $0.table.isGridLoaded && $0.table.grid.textView.isFirstResponder }
     }

@@ -137,6 +137,8 @@ final class RelayNativeTableTextView: NSTextView {
         get { selectedRange() }
         set { setSelectedRange(newValue) }
     }
+    func takeKeyboard() -> Bool { window?.makeFirstResponder(self) ?? false }
+    func scrollSelectionToVisible() { scrollRangeToVisible(nativeSelection) }
     var hasMarkedInput: Bool { hasMarkedText() }
 
     init() {
@@ -245,6 +247,7 @@ final class RelayNativeTableTextView: UITextView {
         get { selectedRange }
         set { selectedRange = newValue }
     }
+    func takeKeyboard() -> Bool { becomeFirstResponder() }
     var hasMarkedInput: Bool { markedTextRange != nil }
 
     init() {

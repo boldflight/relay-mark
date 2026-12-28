@@ -88,6 +88,11 @@ protocol RelayPaperTextView: AnyObject {
     /// The session changed outside TextKit's own editing; the coordinator shows it.
     var onSessionEdit: (() -> Void)? { get }
     func showSelection(_ range: NSRange)
+    func scrollRangeToVisible(_ range: NSRange)
+    /// Whether this view itself, not a table's, has the keyboard.
+    var hasKeyboard: Bool { get }
+    /// Takes the keyboard from this view and its tables' views.
+    func releaseKeyboard()
     func cancelCompositionCompletion()
     func unmarkPaperText()
     func applyEmptyTypingStyle()
@@ -123,9 +128,23 @@ extension RelayPaperTextView {
         return .none(nearest: NSRange(location: start, length: 0))
     }
 
-    /// Selects the session's selection in a table just scrolled to. False when
-    /// the table is not on screen or cannot show exactly that range.
-    func showSelection(in grid: RelayTableGridView) -> Bool {
+    /// Whether the session's selection is one image, control or other object,
+    /// which the next key would replace.
+    var selectsOneObject: Bool {
+        guard let range = editingSession?.nativeSelection, range.length == 1 else { return false }
+        return paperSubstring(range) == "\u{FFFC}"
+    }
+
+    /// Scrolls to a table and shows the session's selection in it, with the
+    /// keyboard when asked. When the table is not on screen or cannot show
+    /// exactly that range, no view keeps the keyboard.
+    func showSelection(in grid: RelayTableGridView, takingKeyboard: Bool) {
+        scrollRangeToVisible(viewSelection)
+        guard showsSelection(in: grid), !takingKeyboard || grid.textView.takeKeyboard() else { releaseKeyboard(); return }
+        grid.textView.scrollSelectionToVisible()
+    }
+
+    private func showsSelection(in grid: RelayTableGridView) -> Bool {
         // TextKit adds an attachment's view when its line is laid out in the viewport.
         textLayoutManager?.textViewportLayoutController.layoutViewport()
         guard grid.window != nil, let range = editingSession?.nativeSelection else { return false }
@@ -358,6 +377,8 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
         }
         // A selected table, as Notes treats one: Delete removes it, and typing replaces it.
         if range.length == 1, let span = tables.span(atView: range.location) {
+            // Only one the reader sees selected: Delete with the caret before it selects it first.
+            guard view.viewSelection == range else { view.showSelection(range); return false }
             replaceTable(span, with: replacement, in: view)
             return false
         }
@@ -613,9 +634,14 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
         if let range = session.nativeSelection {
             if let index = tables.table(containing: range) {
                 let span = tables.spans[index]
-                let shown = NSRange(location: span.view, length: 1)
-                if view.viewSelection != shown { view.showSelection(shown) }
                 if span.table.isGridLoaded { span.table.grid.showSelection(paper: range) }
+                // Only the reader selects a whole table here. For a selection in its cells this
+                // view shows a caret, where no key edits, and gives the keyboard to the table's view.
+                if view.paperSelection != range {
+                    let caret = NSRange(location: span.view, length: 0)
+                    if view.viewSelection != caret { view.showSelection(caret) }
+                    if view.hasKeyboard { view.showSelection(in: span.table.grid, takingKeyboard: true) }
+                }
             } else if let shown = tables.view(range), NSMaxRange(shown) <= view.viewLength, view.viewSelection != shown {
                 view.showSelection(shown)
             }

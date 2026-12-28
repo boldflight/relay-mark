@@ -99,6 +99,34 @@ struct RelayMarkEditorTextKit2UIKitTests {
         #expect(table.cells.map(\.text.string) == ["Name", "Note", "left cell", "new", "lower left", "lower right"])
     }
 
+    /// A command, an undo or a host places the selection in a cell while the paper's own view has the keyboard.
+    @Test func aSelectionPlacedInACellTakesTheKeyboardThere() throws {
+        let (editor, coordinator, view, window) = try mount()
+        defer { retire(coordinator, view, window) }
+        try #require(view.becomeFirstResponder())
+        editor.setNativeSelection((String(editor.text.characters) as NSString).range(of: "right cell"))
+        coordinator.update(view)
+        let table = try #require(view.paper.tables.spans.first?.table)
+        #expect(view.selectedRange.length == 0, "The paper's view selected the whole table")
+        #expect(!view.isFirstResponder && table.grid.textView.isFirstResponder)
+        // Keys that still reach the paper's view change nothing.
+        view.insertText("AFTER")
+        #expect(table.cells.map(\.text.string) == ["Name", "Note", "left cell", "right cell", "lower left", "lower right"])
+    }
+
+    @Test(arguments: [0, 1]) func anUpdateLeavesTheCaretBesideATable(after: Int) throws {
+        let (editor, coordinator, view, window) = try mount()
+        defer { retire(coordinator, view, window) }
+        try #require(view.becomeFirstResponder())
+        let span = try #require(view.paper.tables.spans.first)
+        let caret = NSRange(location: span.view + after, length: 0)
+        view.selectedRange = caret
+        coordinator.update(view)
+        #expect(view.selectedRange == caret && view.isFirstResponder)
+        view.insertText("AFTER")
+        #expect(span.table.cells.count == 6 && !String(editor.text.characters).contains("AFTER"))
+    }
+
     @Test func aRevealedAnchorInTheTextTakesNoKeyboard() throws {
         let (editor, coordinator, view, window) = try mount()
         defer { retire(coordinator, view, window) }

@@ -310,6 +310,71 @@ struct RelayMarkEditorTextKit2TableTests {
         #expect(paper.window.firstResponder !== paper.view && paper.window.firstResponder !== paper.table.grid.textView)
     }
 
+    @Test func aMarkOnOneObjectIsShownWithoutTheKeyboard() throws {
+        let paper = try mount("Before\n\n---\n\nAfter")
+        defer { paper.retire() }
+        paper.window.makeFirstResponder(paper.view)
+        paper.editor.setNativeSelection((paper.paperText as NSString).range(of: "\u{FFFC}"))
+        paper.editor.focusRequest = .reveal
+        paper.editor.onFocusRequest?()
+        #expect(paper.view.selectedRange() == NSRange(location: paper.offset("\u{FFFC}"), length: 1))
+        #expect(paper.window.firstResponder !== paper.view, "The next key would replace the object")
+    }
+
+    /// A command, an undo or a host places the selection in a cell while the paper's own view has the keyboard.
+    @Test func aSelectionPlacedInACellTakesTheKeyboardThere() throws {
+        let paper = try mount(table)
+        defer { paper.retire() }
+        paper.window.makeFirstResponder(paper.view)
+        let words = (paper.paperText as NSString).range(of: "right cell")
+        paper.editor.setNativeSelection(words)
+        paper.coordinator.update(paper.view)
+        #expect(paper.view.selectedRange().length == 0, "The paper's view selected the whole table")
+        #expect(paper.window.firstResponder === paper.table.grid.textView)
+        #expect(paper.editor.nativeSelection == words)
+        // Keys that still reach the paper's view change nothing.
+        paper.view.insertText("AFTER", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(paper.table.cells.map(\.text.string) == ["Name", "Note", "left cell", "right cell", "lower left", "lower right"])
+    }
+
+    /// The caret beside a table is also its first or last cell's edge in the paper.
+    @Test(arguments: [0, 1]) func anUpdateLeavesTheCaretBesideATable(after: Int) throws {
+        let paper = try mount(table)
+        defer { paper.retire() }
+        paper.window.makeFirstResponder(paper.view)
+        let caret = NSRange(location: paper.offset("\u{FFFC}") + after, length: 0)
+        paper.view.setSelectedRange(caret)
+        paper.coordinator.update(paper.view)
+        #expect(paper.view.selectedRange() == caret && paper.window.firstResponder === paper.view)
+        paper.view.insertText("AFTER", replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(paper.table.cells.count == 6 && !paper.paperText.contains("AFTER"))
+    }
+
+    @Test func deleteWithTheCaretBeforeATableSelectsItFirst() throws {
+        let paper = try mount(table)
+        defer { paper.retire() }
+        let at = paper.offset("\u{FFFC}")
+        paper.view.setSelectedRange(NSRange(location: at, length: 0))
+        paper.view.deleteForward(nil)
+        #expect(paper.view.selectedRange() == NSRange(location: at, length: 1))
+        #expect(paper.table.cells.count == 6, "One key deleted the whole table")
+    }
+
+    @Test func aTableInsertedFromThePaperTakesTypingInItsFirstCell() throws {
+        let paper = try mount("Before\n\nInsert here\n\nAfter")
+        defer { paper.retire() }
+        paper.window.makeFirstResponder(paper.view)
+        paper.view.setSelectedRange((paper.view.string as NSString).range(of: "Insert here"))
+        paper.editor.insertTable()
+        try #require(paper.editor.failure == nil)
+        paper.coordinator.update(paper.view)
+        let responder = try #require(paper.window.firstResponder as? NSTextView)
+        responder.insertText("typed", replacementRange: NSRange(location: NSNotFound, length: 0))
+        paper.coordinator.update(paper.view)
+        #expect(paper.table.cells.count == 9, "Typing replaced the new table")
+        #expect(paper.table.cells.first?.text.string == "typed")
+    }
+
     @Test func nativeSelectAllMapsTheLastCellBeforeSharedTableCommands() throws {
         let paper = try mount(table)
         defer { paper.retire() }
