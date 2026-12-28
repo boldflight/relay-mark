@@ -330,11 +330,13 @@ struct RelayMarkEditorTextKit2TableTests {
         paper.editor.setNativeSelection(words)
         paper.coordinator.update(paper.view)
         #expect(paper.view.selectedRange().length == 0, "The paper's view selected the whole table")
-        #expect(paper.window.firstResponder === paper.table.grid.textView)
-        #expect(paper.editor.nativeSelection == words)
+        let native = paper.table.grid.textView
+        #expect(paper.window.firstResponder === native && paper.editor.nativeSelection == words)
+        native.insertText("new", replacementRange: NSRange(location: NSNotFound, length: 0))
+        paper.coordinator.update(paper.view)
         // Keys that still reach the paper's view change nothing.
         paper.view.insertText("AFTER", replacementRange: NSRange(location: NSNotFound, length: 0))
-        #expect(paper.table.cells.map(\.text.string) == ["Name", "Note", "left cell", "right cell", "lower left", "lower right"])
+        #expect(paper.table.cells.map(\.text.string) == ["Name", "Note", "left cell", "new", "lower left", "lower right"])
     }
 
     /// The caret beside a table is also its first or last cell's edge in the paper.

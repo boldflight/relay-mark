@@ -109,9 +109,11 @@ struct RelayMarkEditorTextKit2UIKitTests {
         let table = try #require(view.paper.tables.spans.first?.table)
         #expect(view.selectedRange.length == 0, "The paper's view selected the whole table")
         #expect(!view.isFirstResponder && table.grid.textView.isFirstResponder)
+        table.grid.textView.insertText("new")
+        coordinator.update(view)
         // Keys that still reach the paper's view change nothing.
         view.insertText("AFTER")
-        #expect(table.cells.map(\.text.string) == ["Name", "Note", "left cell", "right cell", "lower left", "lower right"])
+        #expect(table.cells.map(\.text.string) == ["Name", "Note", "left cell", "new", "lower left", "lower right"])
     }
 
     @Test(arguments: [0, 1]) func anUpdateLeavesTheCaretBesideATable(after: Int) throws {
