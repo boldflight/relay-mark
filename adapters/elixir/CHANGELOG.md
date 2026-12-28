@@ -2,9 +2,12 @@
 
 ## 0.7.15
 
-- `RelayMark.project_document_markdown/1` writes a reference label such as
-  `snake_case` as it reads. Before, one underscore turned the whole label into
-  `\u` escapes. The stored source and the schema hash do not change.
+- `RelayMark.project_document_markdown/1` writes a reference label as it reads.
+  Before, one underscore, asterisk, quote, angle bracket or exclamation mark
+  turned the whole label into `\u` escapes. A label with a square bracket,
+  backslash, backtick, bar or line break, a leading quote or outer spaces, or
+  longer than 333 UTF-16 units, keeps them. The stored source and the schema
+  hash do not change.
 
 ## 0.7.14
 

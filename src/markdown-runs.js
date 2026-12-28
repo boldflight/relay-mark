@@ -22,12 +22,15 @@ function codeSpan(text){
  return fence+pad+text+pad+fence;
 }
 
-/** A reference with its label as it reads. The stored source escapes a whole
- * label for one `_`, but `_` between letters or digits never opens or closes
- * emphasis. Any other label the stored source escapes keeps that form. */
-const escapedLabel=/(?:^|[^\p{L}\p{N}])_|_(?:[^\p{L}\p{N}]|$)|[\r\n\[\]"\\`*<>!]/u;
+/** A reference with its label as it reads. Both readers take a reference as one
+ * piece, so `*`, `_` or `<` in its label is no syntax. A label they would cut,
+ * trim or decode keeps the stored source, which escapes it whole. So does one
+ * comrak reads as text: with a `|`, or over 1000 bytes, which 333 UTF-16 units
+ * and a space never reach. */
+const escapedLabel=/^"|[\r\n[\]\\`|]/;
+const longestPlainLabel=333;
 function reference({id,label,props}){
- return label!==label.trim()||escapedLabel.test(label)?props.source:`[[${props.entityType}: ${id} | ${label}]]`;
+ return label.length>longestPlainLabel||label!==label.trim()||escapedLabel.test(label)?props.source:`[[${props.entityType}: ${id} | ${label}]]`;
 }
 
 /** One inline node as its written marks and its leaf. */

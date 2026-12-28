@@ -24,6 +24,23 @@ for (const {name, content, projected} of fixture.edge_whitespace) test(`Markdown
   assert.equal(projectDocumentMarkdown(read(once)), once)
 })
 
+// Bug caught: an agent reads a chip's title as escape codes; or a title written
+// plain comes back as emphasis, literal brackets or another title.
+const {longest_plain: longest, plain, escaped} = fixture.reference_labels
+const long = `*字*${'字'.repeat(longest - 3)}`
+const plainSource = label => `[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | ${label}]]`
+const escapedSource = label => plainSource(`"${label.split('').map(unit => `\\u${unit.charCodeAt(0).toString(16).padStart(4, '0')}`).join('')}"`)
+const labels = [...[...plain, long].map(label => [label, plainSource(label)]), ...[...escaped, `${long}字`].map(label => [label, escapedSource(label)])]
+for (const [label, written] of labels) test(`Markdown reference label: ${JSON.stringify(label.slice(0, 30))}, ${label.length} units`, () => {
+  const italic = text => ({type: 'text', marks: [{type: 'italic'}], text})
+  const chip = {type: 'relayReference', attrs: {entityType: 'Task', entityId: '9712027d-18db-448e-8514-cea7c215d6f7', label, source: escapedSource(label)}}
+  // Two in one emphasized line, where a stray delimiter would find a partner.
+  const content = [italic('see '), chip, italic(' and '), chip, italic(' today')]
+  const markdown = projectDocumentMarkdown(paragraph(content))
+  assert.equal(markdown, `*see ${written} and ${written} today*\n`)
+  assert.deepEqual(runs(read(markdown)), content)
+})
+
 // Bug caught: an underlined word an agent reads and writes back becomes the
 // words "<u>" and "</u>"; or half a pair swallows the text after it.
 const words = content => content.map(run => [run.text, (run.marks ?? []).map(mark => mark.type)])

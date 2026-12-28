@@ -14,7 +14,7 @@
 
 ## Elixir adapter 0.7.15
 
-- Readable Markdown writes a reference label such as `snake_case` as it reads; on Apple from the next Swift engine. Before, one underscore turned the whole label into `\u` escapes. The stored source and the schema hash do not change.
+- Readable Markdown writes a reference label as it reads; on Apple from the next Swift engine. Before, one underscore, asterisk, quote, angle bracket or exclamation mark turned the whole label into `\u` escapes. A label keeps the escapes when it has a square bracket, backslash, backtick, bar or line break, starts with a quote, has outer spaces or is longer than 333 UTF-16 units. The stored source and the schema hash do not change.
 
 ## Elixir adapter 0.7.14
 
