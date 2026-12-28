@@ -1,0 +1,21 @@
+{
+  "type": "relaymark.document",
+  "frontmatter": {
+    "title": "Kept",
+    "scope": "private"
+  },
+  "blocks": [
+    {
+      "id": "b1",
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "After"
+        }
+      ]
+    }
+  ],
+  "annotations": [],
+  "resources": []
+}

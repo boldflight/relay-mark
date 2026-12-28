@@ -18,6 +18,7 @@
 ## Unreleased: the source compiler
 
 - Fix: a block without a body, such as a lone `@UrlRef(...)`, no longer takes the next block's lines as its own. It keeps its attributes and is reported at its line. A `{` on a line of its own still opens the body.
+- Fix: text between an opening `---` and the next one is no longer dropped. With a blank line after the opening `---` it is text, and a frontmatter line that is not a field is reported at its line.
 - `relaymark compile` prints the problems to stderr when it exits 1.
 
 ## Unreleased: marks around inline code

@@ -3,39 +3,42 @@ import { parsePaperControlSource } from "./document-controls.js";
 
 export function parseRelayMark(source) {
   const normalized = source.replace(/\r\n?/g, "\n");
-  const { frontmatter, body } = parseFrontmatter(normalized);
+  const { frontmatter, body, diagnostics } = parseFrontmatter(normalized);
   const lines = body.split("\n");
   const skippedLines = normalized.slice(0, normalized.length - body.length).split("\n").length - 1;
-  const state = { diagnostics: [], rawLines:
+  const state = { diagnostics, rawLines:
     (source.match(/[^\r\n]*(?:\r\n|\r|\n|$)/gu) || []).slice(skippedLines) };
   const { blocks } = parseBlocks(lines, 0, state, false);
   return { frontmatter, blocks, diagnostics: state.diagnostics };
 }
 
 function parseFrontmatter(source) {
-  if (!source.startsWith("---\n")) {
-    return { frontmatter: {}, body: source };
+  // Fields start on the line after `---`; a blank line there makes it text.
+  if (!/^---\n(?![ \t]*\n)/.test(source)) {
+    return { frontmatter: {}, body: source, diagnostics: [] };
   }
 
   const end = source.indexOf("\n---", 4);
 
   if (end === -1) {
-    return { frontmatter: {}, body: source };
+    return { frontmatter: {}, body: source, diagnostics: [] };
   }
 
-  const raw = source.slice(4, end).trim();
   const body = source.slice(end + 4).replace(/^\n/, "");
   const frontmatter = {};
+  const diagnostics = [];
 
-  for (const line of raw.split("\n")) {
+  for (const [index, line] of source.slice(4, end).split("\n").entries()) {
     const match = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
 
     if (match) {
       frontmatter[match[1]] = stripQuotes(match[2].trim());
+    } else if (line.trim()) {
+      diagnostics.push(critical("relaymark.syntax.invalid_frontmatter", `Frontmatter line '${line.trim()}' is not a field.`, index + 2));
     }
   }
 
-  return { frontmatter, body };
+  return { frontmatter, body, diagnostics };
 }
 
 function parseBlocks(lines, start, state, stopOnClose) {

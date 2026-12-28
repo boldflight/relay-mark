@@ -150,6 +150,18 @@
       "expected_diagnostics": "../examples/invalid-bodyless-block.diagnostics.json"
     },
     {
+      "id": "opening-divider",
+      "source": "../examples/opening-divider.relaymark",
+      "expected_ast": "../examples/opening-divider.ast.json",
+      "expected_diagnostics": "../examples/opening-divider.diagnostics.json"
+    },
+    {
+      "id": "invalid-frontmatter-line",
+      "source": "../examples/invalid-frontmatter-line.relaymark",
+      "expected_ast": "../examples/invalid-frontmatter-line.ast.json",
+      "expected_diagnostics": "../examples/invalid-frontmatter-line.diagnostics.json"
+    },
+    {
       "id": "invalid-identity-collisions",
       "source": "../examples/invalid-identity-collisions.relaymark",
       "expected_ast": "../examples/invalid-identity-collisions.ast.json",

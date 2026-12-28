@@ -35,7 +35,8 @@ fn critical(code: &str, message: &str, line: usize) -> Value {
 /// `{document, manifest, diagnostics}` for RelayMark source.
 pub fn compile(source: &str) -> Value {
     let normalized = crate::source::normalize_newlines(source);
-    let (frontmatter, body_offset) = parse_frontmatter(&normalized);
+    let mut diagnostics = Vec::new();
+    let (frontmatter, body_offset) = parse_frontmatter(&normalized, &mut diagnostics);
     let body = &normalized[body_offset..];
     let lines: Vec<&str> = body.split('\n').collect();
     let skipped = normalized[..body_offset].matches('\n').count();
@@ -44,7 +45,7 @@ pub fn compile(source: &str) -> Value {
         raw_lines.push(String::new());
     }
     let raw_lines = raw_lines.into_iter().skip(skipped).collect();
-    let mut state = State { diagnostics: Vec::new(), raw_lines };
+    let mut state = State { diagnostics, raw_lines };
     let (blocks, _) = parse_blocks(&lines, 0, &mut state, false);
     let mut next_id = 0usize;
     let mut diagnostics = state.diagnostics;
@@ -56,18 +57,18 @@ pub fn compile(source: &str) -> Value {
     json!({"document": document, "manifest": manifest, "diagnostics": diagnostics})
 }
 
-fn parse_frontmatter(source: &str) -> (Map, usize) {
+fn parse_frontmatter(source: &str, diagnostics: &mut Vec<Value>) -> (Map, usize) {
     let mut frontmatter = Map::new();
-    if !source.starts_with("---\n") {
+    // Fields start on the line after `---`; a blank line there makes it text.
+    if !source.strip_prefix("---\n").is_some_and(|rest| !rest.trim_start_matches([' ', '\t']).starts_with('\n')) {
         return (frontmatter, 0);
     }
     let Some(end) = source.get(4..).and_then(|rest| rest.find("\n---")).map(|i| i + 4) else { return (frontmatter, 0) };
-    let raw = json::js_trim(&source[4..end]);
     let mut body = end + 4;
     if source[body..].starts_with('\n') {
         body += 1;
     }
-    for line in raw.split('\n') {
+    for (index, line) in source[4..end].split('\n').enumerate() {
         if let Some(found) = js_regex!(r"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$").captures(line) {
             let value = json::js_trim(&found[2]);
             let value = if value.len() >= 2 && value.starts_with('"') && value.ends_with('"') {
@@ -76,6 +77,9 @@ fn parse_frontmatter(source: &str) -> (Map, usize) {
                 Value::String(value.to_owned())
             };
             frontmatter.insert(found[1].to_owned(), value);
+        } else if !json::js_trim(line).is_empty() {
+            let message = format!("Frontmatter line '{}' is not a field.", json::js_trim(line));
+            diagnostics.push(critical("relaymark.syntax.invalid_frontmatter", &message, index + 2));
         }
     }
     (frontmatter, body)

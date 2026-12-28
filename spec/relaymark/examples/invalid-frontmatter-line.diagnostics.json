@@ -1,0 +1,11 @@
+[
+  {
+    "level": "critical",
+    "code": "relaymark.syntax.invalid_frontmatter",
+    "message": "Frontmatter line 'Not a field' is not a field.",
+    "location": {
+      "line": 3,
+      "column": 1
+    }
+  }
+]

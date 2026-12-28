@@ -106,6 +106,12 @@ spec/relaymark/
     invalid-bodyless-block.relaymark
     invalid-bodyless-block.ast.json
     invalid-bodyless-block.diagnostics.json
+    opening-divider.relaymark
+    opening-divider.ast.json
+    opening-divider.diagnostics.json
+    invalid-frontmatter-line.relaymark
+    invalid-frontmatter-line.ast.json
+    invalid-frontmatter-line.diagnostics.json
     invalid-identity-collisions.relaymark
     invalid-identity-collisions.ast.json
     invalid-identity-collisions.diagnostics.json

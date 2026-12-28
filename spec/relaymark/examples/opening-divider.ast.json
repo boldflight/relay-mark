@@ -1,0 +1,48 @@
+{
+  "type": "relaymark.document",
+  "frontmatter": {},
+  "blocks": [
+    {
+      "id": "b1",
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "---"
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Between"
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "---"
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "After"
+        }
+      ]
+    }
+  ],
+  "annotations": [],
+  "resources": []
+}
