@@ -22,10 +22,19 @@ function codeSpan(text){
  return fence+pad+text+pad+fence;
 }
 
+/** A reference with its label as it reads. The stored source escapes a whole
+ * label for one `_`, but `_` between letters or digits never opens or closes
+ * emphasis. Any other label the stored source escapes keeps that form. */
+const escapedLabel=/(?:^|[^\p{L}\p{N}])_|_(?:[^\p{L}\p{N}]|$)|[\r\n\[\]"\\`*<>!]/u;
+function reference({id,label,props}){
+ return label!==label.trim()||escapedLabel.test(label)?props.source:`[[${props.entityType}: ${id} | ${label}]]`;
+}
+
 /** One inline node as its written marks and its leaf. */
 function run(node){
  if(node.type==='hard_break')return {marks:[],leaf:'  \n',soft:true};
- if(node.type==='relay.entity_ref'||node.type==='relay.tag_ref')return {marks:[],leaf:node.props.source,soft:true};
+ if(node.type==='relay.entity_ref')return {marks:[],leaf:reference(node),soft:true};
+ if(node.type==='relay.tag_ref')return {marks:[],leaf:node.props.source,soft:true};
  const marks=[];let code=false,cursor=node;
  while(cursor.type!=='text'){
   if(cursor.type==='code_span')code=true;

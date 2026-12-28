@@ -1,5 +1,5 @@
 {
-  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. `cases` import from `markdown` to `content` and project back to the same Markdown; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged; `literal_tags` import as the text they are.",
+  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. A reference label is written as it reads when its only special characters are underscores inside words. `cases` import from `markdown` to `content` and project back to the same Markdown; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged; `literal_tags` import as the text they are.",
   "cases": [
     {
       "name": "code at the end of bold",
@@ -448,6 +448,215 @@
               "type": "bold"
             }
           ],
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "a reference label with an underscore inside a word",
+      "markdown": "see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | snake_case clears an item's fields]] today",
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "snake_case clears an item's fields",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0073\\u006e\\u0061\\u006b\\u0065\\u005f\\u0063\\u0061\\u0073\\u0065\\u0020\\u0063\\u006c\\u0065\\u0061\\u0072\\u0073\\u0020\\u0061\\u006e\\u0020\\u0069\\u0074\\u0065\\u006d\\u0027\\u0073\\u0020\\u0066\\u0069\\u0065\\u006c\\u0064\\u0073\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "a reference label with an underscore inside bold",
+      "markdown": "**see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | snake_case clears an item's fields]] today**",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "snake_case clears an item's fields",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0073\\u006e\\u0061\\u006b\\u0065\\u005f\\u0063\\u0061\\u0073\\u0065\\u0020\\u0063\\u006c\\u0065\\u0061\\u0072\\u0073\\u0020\\u0061\\u006e\\u0020\\u0069\\u0074\\u0065\\u006d\\u0027\\u0073\\u0020\\u0066\\u0069\\u0065\\u006c\\u0064\\u0073\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "bold"
+            }
+          ],
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "a reference label with an underscore inside italic",
+      "markdown": "*see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | snake_case clears an item's fields]] today*",
+      "content": [
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "snake_case clears an item's fields",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0073\\u006e\\u0061\\u006b\\u0065\\u005f\\u0063\\u0061\\u0073\\u0065\\u0020\\u0063\\u006c\\u0065\\u0061\\u0072\\u0073\\u0020\\u0061\\u006e\\u0020\\u0069\\u0074\\u0065\\u006d\\u0027\\u0073\\u0020\\u0066\\u0069\\u0065\\u006c\\u0064\\u0073\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "two reference labels with underscores in one line",
+      "markdown": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | a_b]] and [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | c_d_e]]",
+      "content": [
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "a_b",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u005f\\u0062\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "c_d_e",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0063\\u005f\\u0064\\u005f\\u0065\"]]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a reference label with an underscored word stays escaped",
+      "markdown": "see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u006e\\u0020\\u005f\\u0078\\u005f\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]] today",
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "an _x_ label",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u006e\\u0020\\u005f\\u0078\\u005f\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "a reference label with an asterisk stays escaped",
+      "markdown": "see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u006e\\u0020\\u002a\\u0078\\u002a\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]] today",
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "an *x* label",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u006e\\u0020\\u002a\\u0078\\u002a\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "a reference label with a backtick stays escaped",
+      "markdown": "see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u0020\\u0060\\u0078\\u0060\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]] today",
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "a `x` label",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u0020\\u0060\\u0078\\u0060\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " today"
+        }
+      ]
+    },
+    {
+      "name": "a reference label with a bracket stays escaped",
+      "markdown": "see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u0020\\u005b\\u0078\\u005d\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]] today",
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "a [x] label",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0061\\u0020\\u005b\\u0078\\u005d\\u0020\\u006c\\u0061\\u0062\\u0065\\u006c\"]]"
+          }
+        },
+        {
+          "type": "text",
           "text": " today"
         }
       ]

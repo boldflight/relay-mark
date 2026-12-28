@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `RelayMark.project_document_markdown/1` writes a reference label such as
+  `snake_case` as it reads. Before, one underscore turned the whole label into
+  `\u` escapes. The stored source and the schema hash do not change.
 - `<u>`, `<mark>`, `<sup>` and `<sub>` pairs import as the marks they are
   written from, not as literal tags.
 - `RelayMark.import_source/2` keeps the marks around inline code, and
