@@ -91,6 +91,7 @@ protocol RelayPaperTextView: AnyObject {
     func scrollRangeToVisible(_ range: NSRange)
     /// Whether this view itself, not a table's, has the keyboard.
     var hasKeyboard: Bool { get }
+    func takeKeyboard() -> Bool
     /// Takes the keyboard from this view and its tables' views.
     func releaseKeyboard()
     func cancelCompositionCompletion()
@@ -136,20 +137,33 @@ extension RelayPaperTextView {
     }
 
     /// Scrolls to a table and shows the session's selection in it, with the
-    /// keyboard when asked. When the table is not on screen or cannot show
-    /// exactly that range, no view keeps the keyboard.
+    /// keyboard when asked. When the table cannot show exactly that range, no
+    /// view keeps the keyboard.
     func showSelection(in grid: RelayTableGridView, takingKeyboard: Bool) {
+        guard let range = editingSession?.nativeSelection else { return }
         scrollRangeToVisible(viewSelection)
-        guard showsSelection(in: grid), !takingKeyboard || grid.textView.takeKeyboard() else { releaseKeyboard(); return }
-        grid.textView.scrollSelectionToVisible()
+        textLayoutManager?.textViewportLayoutController.layoutViewport()
+        grid.showSelection(paper: range)
+        if grid.window != nil {
+            guard grid.shows(paper: range), !takingKeyboard || grid.textView.takeKeyboard() else { releaseKeyboard(); return }
+            grid.textView.scrollSelectionToVisible()
+        } else if takingKeyboard {
+            keepKeyboard(for: grid, selecting: range)
+        }
     }
 
-    private func showsSelection(in grid: RelayTableGridView) -> Bool {
-        // TextKit adds an attachment's view when its line is laid out in the viewport.
-        textLayoutManager?.textViewportLayoutController.layoutViewport()
-        guard grid.window != nil, let range = editingSession?.nativeSelection else { return false }
-        grid.showSelection(paper: range)
-        return grid.projection.nativeRange(forPaper: range) == grid.nativeSelection
+    /// TextKit adds a new table's view in a later layout pass. This view has the
+    /// keyboard until then, with a caret where no key edits, and gives it over as
+    /// the table's view enters the window, unless the reader has moved on.
+    private func keepKeyboard(for grid: RelayTableGridView, selecting range: NSRange) {
+        guard takeKeyboard() else { return }
+        // Taking the keyboard can report this view's caret as the selection.
+        if editingSession?.nativeSelection != range { editingSession?.setNativeSelection(range) }
+        grid.textView.onEnteringWindow = { [weak self, weak grid] in
+            guard let self, let grid, self.hasKeyboard, self.editingSession?.nativeSelection == range else { return }
+            grid.showSelection(paper: range)
+            if !grid.shows(paper: range) || !grid.textView.takeKeyboard() { self.releaseKeyboard() }
+        }
     }
 
     var viewLength: Int { paperStorage.length }
@@ -637,7 +651,8 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
                 if span.table.isGridLoaded { span.table.grid.showSelection(paper: range) }
                 // Only the reader selects a whole table here. For a selection in its cells this
                 // view shows a caret, where no key edits, and gives the keyboard to the table's view.
-                if view.paperSelection != range {
+                // A caret beside a table is the reader's, except beside one that was just inserted.
+                if view.paperSelection != range || span.table.isNew {
                     let caret = NSRange(location: span.view, length: 0)
                     if view.viewSelection != caret { view.showSelection(caret) }
                     if view.hasKeyboard { view.showSelection(in: span.table.grid, takingKeyboard: true) }
@@ -646,6 +661,7 @@ final class RelayPaperEditor<Session: RelayPaperTextEditing> {
                 view.showSelection(shown)
             }
         }
+        for span in tables.spans where span.table.isNew { span.table.isNew = false }
         view.applyEmptyTypingStyle()
         view.paper.remoteSelections = tables.spans.isEmpty ? session.remoteSelections : session.remoteSelections.compactMap { peer in
             guard let range = tables.view(peer.range), let caret = tables.view(peer.caretLocation) else { return nil }

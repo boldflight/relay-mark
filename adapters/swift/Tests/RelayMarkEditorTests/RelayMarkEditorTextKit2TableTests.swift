@@ -362,16 +362,21 @@ struct RelayMarkEditorTextKit2TableTests {
         #expect(paper.table.cells.count == 6, "One key deleted the whole table")
     }
 
-    @Test func aTableInsertedFromThePaperTakesTypingInItsFirstCell() throws {
+    /// Over words, and in an empty paragraph, where the caret ends up beside the new table.
+    @Test(arguments: [false, true]) func aTableInsertedFromThePaperTakesTypingInItsFirstCell(inEmptyParagraph: Bool) throws {
         let paper = try mount("Before\n\nInsert here\n\nAfter")
         defer { paper.retire() }
         paper.window.makeFirstResponder(paper.view)
         paper.view.setSelectedRange((paper.view.string as NSString).range(of: "Insert here"))
+        if inEmptyParagraph { paper.view.deleteBackward(nil) }
         paper.editor.insertTable()
         try #require(paper.editor.failure == nil)
         paper.coordinator.update(paper.view)
-        let responder = try #require(paper.window.firstResponder as? NSTextView)
-        responder.insertText("typed", replacementRange: NSRange(location: NSNotFound, length: 0))
+        // The window's next layout pass, in which TextKit adds the new table's view.
+        paper.layout()
+        let native = paper.table.grid.textView
+        try #require(paper.window.firstResponder === native, "The keyboard is not in the new table")
+        native.insertText("typed", replacementRange: NSRange(location: NSNotFound, length: 0))
         paper.coordinator.update(paper.view)
         #expect(paper.table.cells.count == 9, "Typing replaced the new table")
         #expect(paper.table.cells.first?.text.string == "typed")

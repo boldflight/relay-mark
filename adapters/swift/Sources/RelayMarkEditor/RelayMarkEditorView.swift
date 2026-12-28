@@ -528,6 +528,7 @@ final class CollaborationTextView: NSTextView, RelayPaperTextView, NSTextContent
     var hasMarkedInput: Bool { hasMarkedText() }
     var viewSelection: NSRange { selectedRange() }
     var hasKeyboard: Bool { window?.firstResponder === self }
+    func takeKeyboard() -> Bool { window?.makeFirstResponder(self) ?? false }
     func releaseKeyboard() {
         guard let window, let responder = window.firstResponder, responder === self || paper.tables.spans.contains(where: {
             $0.table.isGridLoaded && responder === $0.table.grid.textView }) else { return }
@@ -1632,6 +1633,7 @@ final class CollaborationTextView: UITextView, UITextDropDelegate, UITextDragDel
     var hasMarkedInput: Bool { markedTextRange != nil }
     var viewSelection: NSRange { selectedRange }
     var hasKeyboard: Bool { isFirstResponder }
+    func takeKeyboard() -> Bool { becomeFirstResponder() }
     var holdsKeyboard: Bool {
         isFirstResponder || paper.tables.spans.contains { $0.table.isGridLoaded && $0.table.grid.textView.isFirstResponder }
     }
