@@ -18,6 +18,14 @@ for (const {name, markdown, content} of fixture.cases) test(`Markdown round trip
   assert.equal(projectDocumentMarkdown(ast), markdown + '\n')
 })
 
+// Bug caught: an agent reads a table and writes it back; the chip in a cell
+// comes back as literal brackets, one of them lost.
+for (const {name, markdown, cell: [row, column], content} of fixture.reference_cells) test(`Markdown round trip: ${name}`, () => {
+  const ast = read(markdown)
+  assert.deepEqual(relayMarkToProseMirror(ast).content[0].content[row].content[column].content[0].content, content)
+  assert.equal(projectDocumentMarkdown(ast), markdown + '\n')
+})
+
 for (const {name, content, projected} of fixture.edge_whitespace) test(`Markdown projection: ${name}`, () => {
   const once = projectDocumentMarkdown(paragraph(content))
   assert.equal(once, projected + '\n')

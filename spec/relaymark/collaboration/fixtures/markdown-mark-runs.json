@@ -1,5 +1,5 @@
 {
-  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. `reference_labels` lists labels written as they read (`plain`) and labels kept in the `\\u` form of the stored source (`escaped`); a label of more than `longest_plain` UTF-16 units is escaped too. Either way the label reads back as the same reference, with no emphasis. `cases` import from `markdown` to `content` and project back to the same Markdown; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged; `literal_tags` import as the text they are.",
+  "description": "Readable Markdown keeps a mark open across the runs that share it, writes code innermost, and leaves edge whitespace outside emphasis, so reading and writing back a body is stable. `reference_labels` lists labels written as they read (`plain`) and labels kept in the `\\u` form of the stored source (`escaped`); a label of more than `longest_plain` UTF-16 units is escaped too. Either way the label reads back as the same reference, with no emphasis. `cases` import from `markdown` to `content` and project back to the same Markdown; `reference_cells` does the same for one cell of a table, at row and column `cell`; `edge_whitespace` projects editor runs to Markdown that imports and projects unchanged; `literal_tags` import as the text they are.",
   "cases": [
     {
       "name": "code at the end of bold",
@@ -566,6 +566,29 @@
             "label": "c_d_e",
             "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | \"\\u0063\\u005f\\u0064\\u005f\\u0065\"]]"
           }
+        }
+      ]
+    },
+    {
+      "name": "a reference right after an exclamation mark",
+      "markdown": "Done![[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | First]] now",
+      "content": [
+        {
+          "type": "text",
+          "text": "Done!"
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "First",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | First]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " now"
         }
       ]
     },
@@ -1278,5 +1301,98 @@
       " *a*",
       "*a* "
     ]
-  }
+  },
+  "reference_cells": [
+    {
+      "name": "two references and emphasis in a table cell",
+      "markdown": "| Item | State |\n| --- | --- |\n| see [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 \\| First]] and [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 \\| Second]] *now* | open |",
+      "cell": [
+        1,
+        0
+      ],
+      "content": [
+        {
+          "type": "text",
+          "text": "see "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "First",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | First]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " and "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "Second",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | Second]]"
+          }
+        },
+        {
+          "type": "text",
+          "text": " "
+        },
+        {
+          "type": "text",
+          "marks": [
+            {
+              "type": "italic"
+            }
+          ],
+          "text": "now"
+        }
+      ]
+    },
+    {
+      "name": "a bar in a table cell before a reference and in its label",
+      "markdown": "| Item | State |\n| --- | --- |\n| either \\| or [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 \\| a \\| b]] | open |",
+      "cell": [
+        1,
+        0
+      ],
+      "content": [
+        {
+          "type": "text",
+          "text": "either | or "
+        },
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "a | b",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | a | b]]"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a reference in a table's header",
+      "markdown": "| [[Task: 9712027d-18db-448e-8514-cea7c215d6f7 \\| First]] | State |\n| --- | --- |\n| x | open |",
+      "cell": [
+        0,
+        0
+      ],
+      "content": [
+        {
+          "type": "relayReference",
+          "attrs": {
+            "entityType": "Task",
+            "entityId": "9712027d-18db-448e-8514-cea7c215d6f7",
+            "label": "First",
+            "source": "[[Task: 9712027d-18db-448e-8514-cea7c215d6f7 | First]]"
+          }
+        }
+      ]
+    }
+  ]
 }

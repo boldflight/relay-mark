@@ -8,6 +8,9 @@
   backslash, backtick, bar or line break, a leading quote or outer spaces, or
   longer than 333 UTF-16 units, keeps them. The stored source and the schema
   hash do not change.
+- `RelayMark.parse_document/2` and `import_source/2` keep a reference in a table
+  cell or right after an exclamation mark. Before, it came back as literal
+  brackets, and in a cell one of them was lost.
 - `<u>`, `<mark>`, `<sup>` and `<sub>` pairs import as the marks they are
   written from, not as literal tags.
 - `RelayMark.import_source/2` keeps the marks around inline code, and
